@@ -316,6 +316,9 @@
         <p data-i18n="homeAndroid"></p>
       </div>
       <div class="settingRow">
+        <h3 data-i18n="pronTitle"></h3><p data-i18n="pronNote"></p>
+      </div>
+      <div class="settingRow">
         <h3 data-i18n="offlineTitle"></h3><p data-i18n="offlineSub"></p>
         <div class="btnRow">
           <button class="btn btn-secondary" onclick="downloadOfflineCopy()" data-i18n="downloadOffline"></button>
@@ -433,6 +436,14 @@ homeTitle:"เพิ่มลงหน้าจอหลัก",homeSub:"เป�
 noSpeech:"เครื่องนี้ไม่รองรับการเล่นเสียง",noKoreanVoice:"เครื่องนี้ยังไม่มีเสียงภาษาเกาหลี จึงไม่ได้ยินเสียงอ่าน โปรดดาวน์โหลดก่อน: iPhone ไปที่ “การตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → เกาหลี” ส่วน Android ไปที่ “การตั้งค่า → ระบบ → ภาษาและการป้อนข้อมูล → การแปลงข้อความเป็นคำพูด → ติดตั้งข้อมูลเสียงภาษาเกาหลี” ดาวน์โหลดแล้วกดลำโพงอีกครั้ง"}
 };
 Object.keys(I18N_EXTRA2).forEach(function(l){ Object.assign(I18N[l], I18N_EXTRA2[l]); });
+/* Pronunciation: online audio first, built-in voice offline */
+var I18N_EXTRA3 = {
+zh:{pronTitle:"發音播放",pronNote:"單字卡發音優先用線上韓文語音播放，需要網路；離線或線上播放失敗時，會改用手機內建語音（iPhone 需先下載韓文語音，並關閉靜音模式）。"},
+en:{pronTitle:"Pronunciation",pronNote:"Flashcard pronunciation plays online Korean audio first and needs internet; offline, or if online playback fails, it falls back to your phone's built-in voice (on iPhone, download a Korean voice first and turn off Silent Mode)."},
+ja:{pronTitle:"発音の再生",pronNote:"単語カードの発音はオンラインの韓国語音声を優先して再生するため、ネットが必要です。オフライン時やオンライン再生に失敗したときは端末内蔵の音声に切り替わります（iPhoneは韓国語の声をダウンロードし、マナーモードをオフにしてください）。"},
+th:{pronTitle:"การเล่นเสียงอ่าน",pronNote:"เสียงอ่านในแฟลชการ์ดจะเล่นเสียงภาษาเกาหลีออนไลน์ก่อน ต้องใช้อินเทอร์เน็ต เมื่อออฟไลน์หรือเล่นออนไลน์ไม่สำเร็จ จะใช้เสียงในตัวเครื่องแทน (iPhone ต้องดาวน์โหลดเสียงภาษาเกาหลีก่อนและปิดโหมดเงียบ)"}
+};
+Object.keys(I18N_EXTRA3).forEach(function(l){ Object.assign(I18N[l], I18N_EXTRA3[l]); });
 
 var LANG_NAMES = {zh:"中文", en:"English", ja:"日本語", th:"ภาษาไทย"};
 function t(key, vars){
@@ -3176,14 +3187,26 @@ function hideCourseMenu(){
   renderUnits();
 }
 /* ================= Flashcards (audio lives here only) ================= */
-/* Pronunciation (flashcards only). Mobile quirks handled here:
-   - voices often load async (getVoices() is empty on first tap), so we
-     listen for voiceschanged and retry once if the first try never started;
-   - iOS can leave the synth paused, so resume() before speaking;
-   - cancel only when something is actually speaking/pending (cancelling an
-     idle synth right before speak() can swallow the utterance on iOS);
-   - if the device has voices but none Korean, tell the user how to
-     download one instead of failing silently. */
+/* Pronunciation (flashcards only), two paths:
+   1. Online first: play a Korean TTS audio file with HTMLAudio. Media
+      playback is reliable in iOS standalone (home-screen) mode and is not
+      muted by the silent switch, unlike speechSynthesis. play() is called
+      synchronously inside the tap handler, as iOS requires.
+   2. Offline, or if the online audio errors / does not start within a few
+      seconds, fall back to speechSynthesis with the iOS fixes below:
+      - never cancel() immediately before speak() (iOS swallows the new
+        utterance); if something is already speaking, cancel and wait a
+        beat before speaking;
+      - keep a reference to the utterance so it is not garbage-collected
+        mid-speech;
+      - speak right away even if the voice list has not loaded yet
+        (waiting for voiceschanged leaves the user-gesture context and
+        iOS blocks the speech); with no Korean voice found, set only
+        lang="ko-KR" and let the system pick. */
+var speakSeq = 0;          /* invalidates stale attempts when tapping fast */
+var ttsAudio = null;       /* reused so iOS keeps it unlocked */
+var currentUtterance = null;
+var synthUnlocked = false;
 function pickKoreanVoice(){
   var voices = window.speechSynthesis.getVoices() || [];
   for(var i=0;i<voices.length;i++){ if(/^ko([-_]|$)/i.test(voices[i].lang||"")) return voices[i]; }
@@ -3193,10 +3216,6 @@ if("speechSynthesis" in window){
   /* Warm up the voice list early so the first tap already has voices. */
   try{ window.speechSynthesis.getVoices(); }catch(e){}
   if(window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener("voiceschanged", function(){});
-  document.addEventListener("pointerdown", function unlockSpeech(){
-    try{ window.speechSynthesis.resume(); }catch(e){}
-    document.removeEventListener("pointerdown", unlockSpeech);
-  });
 }
 function cleanForSpeech(text){
   return (text||"")
@@ -3208,40 +3227,86 @@ function cleanForSpeech(text){
     .replace(/(^|\s)-+/g, "$1")            /* -째 -> 째 */
     .replace(/\s+/g, " ").trim();
 }
-function speakKorean(text, isRetry){
+function ttsUrl(clean){
+  return "https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=" + encodeURIComponent(clean);
+}
+function unlockSynth(){
+  /* A silent utterance inside the tap unlocks speechSynthesis on iOS, so
+     the async fallback (after an online failure) is allowed to speak. */
+  if(synthUnlocked || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance==="undefined") return;
+  synthUnlocked = true;
+  try{
+    var u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0; u.lang = "ko-KR";
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakWithSynth(clean, seq){
   if(!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance==="undefined"){ toast(t("noSpeech")); return; }
-  var clean = cleanForSpeech(text);
-  if(!clean) return;
   var synth = window.speechSynthesis;
   var voices = synth.getVoices() || [];
   var voice = pickKoreanVoice();
   var u = new SpeechSynthesisUtterance(clean);
   u.lang = "ko-KR"; u.rate = 0.9; u.pitch = 1;
   if(voice) u.voice = voice;
-  var started = false;
-  u.onstart = function(){ started = true; };
-  u.onerror = function(e){
-    if(e && e.error && e.error!=="interrupted" && e.error!=="canceled" && e.error!=="not-allowed") toast(t("noKoreanVoice"));
+  currentUtterance = u;   /* retain until it ends (GC drops speech on iOS) */
+  u.onend = u.onerror = function(e){
+    if(currentUtterance === u) currentUtterance = null;
+    if(e && e.type === "error" && e.error &&
+       (e.error === "language-unavailable" || e.error === "voice-unavailable" || e.error === "synthesis-unavailable")){
+      toast(t("noKoreanVoice"));
+    }
   };
-  try{ if(synth.speaking || synth.pending) synth.cancel(); }catch(e){}
-  try{ synth.resume(); }catch(e){}
-  synth.speak(u);
-  if(!voices.length && !isRetry){
-    /* Voice list not loaded yet (common on first tap): if this utterance
-       never starts, retry once the voices arrive. */
-    var retried = false;
-    var retry = function(){
-      if(retried) return; retried = true;
-      if(synth.removeEventListener) synth.removeEventListener("voiceschanged", retry);
-      if(!started) speakKorean(text, true);
-    };
-    if(synth.addEventListener) synth.addEventListener("voiceschanged", retry);
-    setTimeout(retry, 1200);
-  } else if(voices.length && !voice){
+  var doSpeak = function(){
+    if(seq !== speakSeq) return;
+    try{ synth.resume(); }catch(e){}
+    synth.speak(u);
+  };
+  if(synth.speaking || synth.pending){
+    /* Something is still talking: cancel it, but do not speak in the same
+       tick — iOS cancels the new utterance too. A short delay avoids it. */
+    try{ synth.cancel(); }catch(e){}
+    setTimeout(doSpeak, 120);
+  } else {
+    doSpeak();   /* synchronous inside the tap whenever possible */
+  }
+  if(voices.length && !voice){
     /* Voices exist but none is Korean: the utterance above may stay silent
        or use a wrong-language voice, so explain how to download one. */
     toast(t("noKoreanVoice"));
   }
+}
+function speakKorean(text){
+  var clean = cleanForSpeech(text);
+  if(!clean) return;
+  var seq = ++speakSeq;
+  if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} }
+  var online = typeof Audio !== "undefined" && clean.length <= 180 &&
+               !(typeof navigator !== "undefined" && navigator.onLine === false);
+  if(!online){ speakWithSynth(clean, seq); return; }
+  unlockSynth();
+  if(!ttsAudio) ttsAudio = new Audio();
+  var audio = ttsAudio;
+  var settled = false;
+  var timer = setTimeout(function(){ fail(); }, 3500);
+  function fail(){
+    if(settled || seq !== speakSeq) return;
+    settled = true;
+    clearTimeout(timer);
+    try{ audio.pause(); }catch(e){}
+    speakWithSynth(clean, seq);
+  }
+  audio.onplaying = function(){
+    if(seq !== speakSeq) return;
+    settled = true;
+    clearTimeout(timer);
+  };
+  audio.onended = function(){ clearTimeout(timer); };
+  audio.onerror = function(){ fail(); };
+  audio.src = ttsUrl(clean);
+  var p;
+  try{ p = audio.play(); }catch(e){ fail(); return; }
+  if(p && typeof p.catch === "function") p.catch(function(){ fail(); });
 }
 function openDeck(context, lesson){
   var words;
