@@ -66,6 +66,7 @@
   .progressText{ display:flex; justify-content:space-between; font-size:13px; color:var(--muted); font-weight:600; gap:8px; }
   /* Flashcards */
   .deckKo{ text-align:center; font-size:44px; font-weight:800; line-height:1.2; padding:26px 8px 6px; word-break:keep-all; }
+  .deckReading{ text-align:center; font-size:20px; color:var(--muted); padding:0 8px 4px; word-break:keep-all; }
   @media(max-width:480px){ .deckKo{ font-size:34px; } }
   .deckMeaning{ text-align:center; font-size:22px; font-weight:700; min-height:34px; padding:6px 8px; }
   .deckOthers{ text-align:center; color:var(--muted); font-size:14px; min-height:22px; }
@@ -159,6 +160,20 @@
   #courseMenu, #deckCard, #quizCard, #resultCard{ scroll-margin-top:86px; }
   .menuItem .btn{ white-space:nowrap; }
   @media(max-width:560px){ .menuItem .btnRow{ width:100%; } .menuItem .btn{ flex:1; } }
+  .modalOverlay{ position:fixed; inset:0; background:rgba(10,12,18,.55); z-index:60; display:flex; align-items:flex-end; justify-content:center; padding:12px; box-sizing:border-box; }
+  .modalOverlay.hidden{ display:none; }
+  .modalBox{ background:var(--surface); color:var(--ink); border-radius:18px; width:100%; max-width:560px; max-height:88vh; max-height:88dvh; overflow-y:auto; padding:20px; box-sizing:border-box; box-shadow:var(--shadow); }
+  .modalBox h2{ margin:0 0 6px; font-size:22px; }
+  .modalBox h3{ margin:18px 0 6px; font-size:16px; }
+  .modalBody{ white-space:pre-line; font-size:14.5px; line-height:1.65; color:var(--ink); overflow-wrap:break-word; }
+  .modalBox ul{ margin:6px 0; padding-left:20px; line-height:1.65; font-size:14.5px; }
+  .langSwitch{ display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 4px; }
+  .langSwitch button{ flex:1; min-width:64px; border:1.5px solid var(--line); background:var(--surface2); color:var(--ink); border-radius:999px; padding:8px 4px; font-weight:700; cursor:pointer; }
+  .langSwitch button.active{ border-color:var(--primary); background:#EEF1FF; }
+  @media(prefers-color-scheme:dark){ .langSwitch button.active{ background:#1E2440; } }
+  .modalBox .field{ margin-top:12px; }
+  .modalBox textarea{ min-height:110px; resize:vertical; font:inherit; }
+
 </style>
 </head>
 <body>
@@ -319,6 +334,15 @@
         <h3 data-i18n="pronTitle"></h3><p data-i18n="pronNote"></p>
       </div>
       <div class="settingRow">
+        <h3 data-i18n="helpTitle"></h3><p data-i18n="helpSub"></p>
+        <div class="btnRow">
+          <button class="btn btn-secondary" onclick="showGuide(false)" data-i18n="helpBtn"></button>
+          <button class="btn btn-secondary" onclick="showFeedback()" data-i18n="feedbackBtn"></button>
+          <button class="btn btn-secondary" onclick="showWhatsNew(true)" data-i18n="whatsNewBtn"></button>
+        </div>
+        <p id="versionText" style="margin-top:10px;"></p>
+      </div>
+      <div class="settingRow">
         <h3 data-i18n="offlineTitle"></h3><p data-i18n="offlineSub"></p>
         <div class="btnRow">
           <button class="btn btn-secondary" onclick="downloadOfflineCopy()" data-i18n="downloadOffline"></button>
@@ -346,6 +370,7 @@
 
   <p class="small" style="text-align:center; margin-top:18px;" data-i18n="footer"></p>
 </div>
+<div class="modalOverlay hidden" id="modalOverlay"><div class="modalBox" id="modalBox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 /* ================= i18n ================= */
@@ -354,7 +379,7 @@ zh:{statTotal:"單字庫",statMastered:"已熟練",statWrong:"常錯單字",stat
 unitCourse:"① 課程單字",unitCourseDesc:"第 1 課 새로운 만남（新的相遇）· 共 32 個。先看單字卡，再測驗這一課。",unitTopik:"② TOPIK 單字",unitTopikDesc:"每次學 5 個新字，學完加入你的已學庫；測驗只考已學過的字。",unitMixed:"③ 混合測驗",unitMixedDesc:"課程＋TOPIK 已學＋已加入的電台單字＋我加的單字，全部混合出題。",unitWrong:"④ 常錯單字",unitWrongDesc:"答錯越多次，出現越頻繁。集中練這裡進步最快。",
 cardsBtn:"單字卡複習",quizBtn:"開始測驗",learn5Btn:"學 5 個新字",quizLearnedBtn:"測驗已學單字",topikProgress:"已學 {a} / {b} 個",mixedCount:"目前可考 {n} 個",wrongCount:"目前有 {n} 個常錯單字",otherPractice:"其他練習",otherDesc:"舊版基礎單字與你自己加的單字（{n} 個）",otherQuizBtn:"練這些單字",
 deckOf:"第 {a} / {b} 張",tapReveal:"點「看意思」顯示翻譯，先自己想一想",revealBtn:"看意思",prevBtn:"← 上一張",nextCardBtn:"下一張 →",listenBtn:"聽發音",finishCourseBtn:"學完了，開始測驗這一課 →",finishTopikBtn:"學完了，加入我的 TOPIK 已學庫 ✓",closeDeckBtn:"關閉單字卡",addToBankBtn:"＋ 加入單字庫",addedToBank:"已在單字庫 ✓",addAllRadioBtn:"全部加入單字庫",radioCardNote:"這是你自己整理的電台單字。加入單字庫後，會出現在混合測驗與錯題本裡。",
-topikAddedToast:"已加入 {n} 個新字到你的 TOPIK 已學庫",topikAllLearned:"TOPIK 單字已經全部學完了！",topikNoneLearned:"還沒學過 TOPIK 單字，先學 5 個新字吧",wrongNone:"太好了，目前沒有錯題！先去練一輪吧",mixedNone:"目前沒有可考的單字",courseQuizLabel:"課程測驗 · 第 1 課",topikQuizLabel:"TOPIK 已學測驗",mixedQuizLabel:"混合測驗",wrongQuizLabel:"常錯單字加強",otherQuizLabel:"其他單字練習",retryQuizLabel:"本輪錯題重練",
+topikAddedToast:"已加入 {n} 個新字到你的 TOPIK 已學庫",topikAllLearned:"TOPIK 單字已經全部學完了！",topikNoneLearned:"還沒學過 TOPIK 單字，先學 5 個新字吧",wrongNone:"太好了，目前沒有錯題！先去練一輪吧",mixedNone:"目前沒有可考的單字",courseQuizLabel:"課程測驗 · 第 1 課",topikQuizLabel:"TOPIK 已學測驗",mixedQuizLabel:"混合測驗",wrongQuizLabel:"常錯單字加強",wrongRemaining:"還剩 {n} 個要答對",otherQuizLabel:"其他單字練習",retryQuizLabel:"本輪錯題重練",
 promptLabel:"題目 · {lang}",promptFallback:"（備用翻譯）",typeKorean:"請用韓文打出這個單字",kbdHint:"請切換到韓文鍵盤輸入 · 按 Enter 也可以送出",hintBtn:"💡 提示",checkBtn:"確認答案",checkedBtn:"已確認",skipBtn:"跳過這題",backUnits:"回到單元",nextBtn:"下一題 →",seeResultBtn:"看結果 →",progressOf:"第 {a} / {b} 題",sessionScore:"本輪 {a} / {b} 正確",streak:"連續答對 {n}",bestStreak:"最高 {n}",attemptsInfo:"練過 {n} 次",wrongTimesInfo:"曾錯 {n} 次",inputFirst:"先輸入韓文再確認喔",correctMsg:"⭕ 答對了！",wrongMsg:"❌ 差一點，正確答案是",youWrote:"你寫的是「{v}」",addedWrong:"已加入錯題本（共錯 {n} 次）",hintToast:"提示：第一個字是「{c}」（共 {n} 字）",roundDone:"本輪完成",againBtn:"再練一輪",retryWrongBtn:"只練本輪錯題",resultDetail:"正確率 {p}% · 最高連續答對 {b} 題 · 本輪錯了 {w} 個不同的單字",roundWrongTitle:"本輪錯題",noRoundWrong:"本輪沒有錯題 👏",msgPerfect:"全對，太厲害了！🎉",msgGreat:"做得很好，繼續保持！",msgGood:"不錯，錯題再練一次會更熟。",msgKeep:"沒關係，錯題本就是為這個準備的，再練一次就會進步。",
 addWordTitle:"＋ 新增單字",addWordSub:"自己加，馬上能練",fKo:"韓文單字 *",fCat:"分類（選填）",addWordNote:"中文 / 英文 / 日文 / 泰文至少填一個意思，這樣切換語言時才出得了題。",addWordBtn:"加入單字庫",wordBank:"單字庫",searchPh:"搜尋韓文或翻譯…",filterAll:"全部",filterCourse:"課程",filterTopik:"TOPIK 已學",filterRadio:"電台（已加入）",filterCustom:"我加的 / 舊單字",filterWrong:"有答錯過",filterMastered:"已熟練",showingCount:"顯示 {a} / {b} 個單字",noWordsFound:"找不到單字",noWordsSub:"換個關鍵字，或新增一個單字吧。",srcCourse:"第1課",srcTopik:"TOPIK",srcRadio:"電台",srcCustom:"我加的",srcBasic:"基礎",masteredPill:"已熟練 ✓",wrongPill:"錯 {n} 次",practicedInfo:"練 {a} 次 · 對 {b} 次",deleteWordConfirm:"確定要刪除「{ko}」嗎？它的學習紀錄也會一起刪掉。",deletedToast:"已刪除",needKo:"請輸入韓文單字",needMeaning:"至少填一個意思（中文/英文/日文/泰文）",alreadyExists:"這個單字已經在單字庫裡了",addedToast:"已加入「{ko}」，現在就能練到了",
 wrongTitle:"常錯單字",wrongSub:"答錯過的單字都在這裡，按答錯次數排序。Naver 查詞需要網路。",startWrongBtn:"開始錯題練習 →",wrongEmptyTitle:"目前沒有錯題",wrongEmptySub:"去練一輪，答錯的單字會自動出現在這裡。",goPractice:"去練習",wrongRulesTitle:"錯題規則",wrongRule1:"每答錯一次，該單字錯題次數 +1",wrongRule2:"連續答對 2 次以上，錯題次數會慢慢減少",wrongRule3:"點「已學會」可以把單字從錯題本移除（保留在單字庫）",clearWrongBtn:"清除全部錯題紀錄",practiceThisBtn:"練這個",markMasteredBtn:"已學會",naverBtn:"Naver 查詞 🌐",accuracyInfo:"正確率 {p}%",markedToast:"已把「{ko}」移出錯題本",clearWrongConfirm:"確定要清除全部錯題紀錄嗎？單字本身會保留，只是錯次歸零。",clearedToast:"錯題紀錄已清除",
@@ -365,7 +390,7 @@ en:{statTotal:"Word bank",statMastered:"Mastered",statWrong:"Often wrong",statAc
 unitCourse:"① Course words",unitCourseDesc:"Lesson 1 새로운 만남 (New encounters) · 32 words. Study the flashcards first, then take the quiz.",unitTopik:"② TOPIK words",unitTopikDesc:"Learn 5 new words each time; they join your learned bank. Quizzes only use words you have learned.",unitMixed:"③ Mixed quiz",unitMixedDesc:"Course + learned TOPIK + radio words you added + your own words, all mixed.",unitWrong:"④ Often-wrong words",unitWrongDesc:"The more often you miss a word, the more often it appears. Focus here to improve fastest.",
 cardsBtn:"Flashcards",quizBtn:"Start quiz",learn5Btn:"Learn 5 new words",quizLearnedBtn:"Quiz learned words",topikProgress:"Learned {a} / {b}",mixedCount:"{n} words available",wrongCount:"{n} often-wrong words",otherPractice:"More practice",otherDesc:"Basic words from the old version and words you added ({n})",otherQuizBtn:"Practice these",
 deckOf:"Card {a} / {b}",tapReveal:"Think first, then tap to see the meaning",revealBtn:"Show meaning",prevBtn:"← Previous",nextCardBtn:"Next →",listenBtn:"Listen",finishCourseBtn:"Done — start the lesson quiz →",finishTopikBtn:"Done — add to my TOPIK bank ✓",closeDeckBtn:"Close flashcards",addToBankBtn:"＋ Add to word bank",addedToBank:"In word bank ✓",addAllRadioBtn:"Add all to word bank",radioCardNote:"These are the radio words you collected yourself. Once added, they appear in the mixed quiz and mistake book.",
-topikAddedToast:"Added {n} new words to your TOPIK bank",topikAllLearned:"You have learned all the TOPIK words!",topikNoneLearned:"No TOPIK words learned yet — learn 5 new words first",wrongNone:"No mistakes right now. Do a round first!",mixedNone:"No words available yet",courseQuizLabel:"Course quiz · Lesson 1",topikQuizLabel:"TOPIK learned quiz",mixedQuizLabel:"Mixed quiz",wrongQuizLabel:"Often-wrong drill",otherQuizLabel:"More words practice",retryQuizLabel:"Retry this round's mistakes",
+topikAddedToast:"Added {n} new words to your TOPIK bank",topikAllLearned:"You have learned all the TOPIK words!",topikNoneLearned:"No TOPIK words learned yet — learn 5 new words first",wrongNone:"No mistakes right now. Do a round first!",mixedNone:"No words available yet",courseQuizLabel:"Course quiz · Lesson 1",topikQuizLabel:"TOPIK learned quiz",mixedQuizLabel:"Mixed quiz",wrongQuizLabel:"Often-wrong drill",wrongRemaining:"{n} left to get right",otherQuizLabel:"More words practice",retryQuizLabel:"Retry this round's mistakes",
 promptLabel:"Prompt · {lang}",promptFallback:" (fallback)",typeKorean:"Type this word in Korean",kbdHint:"Switch to a Korean keyboard · Enter also submits",hintBtn:"💡 Hint",checkBtn:"Check answer",checkedBtn:"Checked",skipBtn:"Skip",backUnits:"Back to units",nextBtn:"Next →",seeResultBtn:"See result →",progressOf:"Question {a} / {b}",sessionScore:"{a} / {b} correct",streak:"Streak {n}",bestStreak:"best {n}",attemptsInfo:"practiced {n}×",wrongTimesInfo:"missed {n}×",inputFirst:"Type the Korean first",correctMsg:"⭕ Correct!",wrongMsg:"❌ Almost — the answer is",youWrote:"You wrote “{v}”",addedWrong:"Added to mistake book (missed {n}× total)",hintToast:"Hint: first syllable is “{c}” ({n} syllables)",roundDone:"Round complete",againBtn:"Another round",retryWrongBtn:"Retry mistakes only",resultDetail:"Accuracy {p}% · best streak {b} · {w} different words missed",roundWrongTitle:"Mistakes this round",noRoundWrong:"No mistakes this round 👏",msgPerfect:"Perfect score! 🎉",msgGreat:"Great job, keep it up!",msgGood:"Good — retry the mistakes to lock them in.",msgKeep:"No worries — that's what the mistake book is for. Try again and you'll improve.",
 addWordTitle:"＋ Add a word",addWordSub:"Add your own, practice right away",fKo:"Korean word *",fCat:"Category (optional)",addWordNote:"Fill in at least one meaning (Chinese / English / Japanese / Thai) so quizzes work in every language.",addWordBtn:"Add to word bank",wordBank:"Word bank",searchPh:"Search Korean or translation…",filterAll:"All",filterCourse:"Course",filterTopik:"TOPIK learned",filterRadio:"Radio (added)",filterCustom:"Mine / old words",filterWrong:"Missed before",filterMastered:"Mastered",showingCount:"Showing {a} / {b} words",noWordsFound:"No words found",noWordsSub:"Try another keyword, or add a word.",srcCourse:"Lesson 1",srcTopik:"TOPIK",srcRadio:"Radio",srcCustom:"Mine",srcBasic:"Basic",masteredPill:"Mastered ✓",wrongPill:"missed {n}×",practicedInfo:"practiced {a}× · correct {b}×",deleteWordConfirm:"Delete “{ko}”? Its records will be deleted too.",deletedToast:"Deleted",needKo:"Enter the Korean word",needMeaning:"Fill in at least one meaning",alreadyExists:"This word is already in the bank",addedToast:"Added “{ko}” — you can practice it now",
 wrongTitle:"Often-wrong words",wrongSub:"Every word you have missed, sorted by misses. Naver lookup needs internet.",startWrongBtn:"Start mistake drill →",wrongEmptyTitle:"No mistakes yet",wrongEmptySub:"Do a round — missed words will appear here automatically.",goPractice:"Go practice",wrongRulesTitle:"How it works",wrongRule1:"Each miss adds +1 to that word's miss count",wrongRule2:"Answer correctly 2+ times in a row and the count gradually goes down",wrongRule3:"Tap “Learned it” to remove a word here (it stays in the word bank)",clearWrongBtn:"Clear all mistake records",practiceThisBtn:"Practice",markMasteredBtn:"Learned it",naverBtn:"Naver 🌐",accuracyInfo:"accuracy {p}%",markedToast:"Removed “{ko}” from the mistake book",clearWrongConfirm:"Clear all mistake records? Words stay; miss counts reset to zero.",clearedToast:"Mistake records cleared",
@@ -376,7 +401,7 @@ ja:{statTotal:"単語帳",statMastered:"習得済み",statWrong:"よく間違え
 unitCourse:"① 授業の単語",unitCourseDesc:"第1課 새로운 만남（新しい出会い）· 全32語。まず単語カードで復習してからテスト。",unitTopik:"② TOPIK単語",unitTopikDesc:"毎回5語ずつ新しく覚えて自分の習得済みリストへ。テストは習得済みの語だけ。",unitMixed:"③ ミックステスト",unitMixedDesc:"授業＋TOPIK習得済み＋追加したラジオ単語＋自分の単語を全部混ぜて出題。",unitWrong:"④ よく間違える単語",unitWrongDesc:"間違えた回数が多いほどよく出ます。ここを集中練習すると一番伸びます。",
 cardsBtn:"単語カード",quizBtn:"テスト開始",learn5Btn:"新しい5語を覚える",quizLearnedBtn:"習得済みをテスト",topikProgress:"習得済み {a} / {b}",mixedCount:"出題可能 {n} 語",wrongCount:"よく間違える単語 {n} 語",otherPractice:"その他の練習",otherDesc:"旧版の基礎単語と自分で追加した単語（{n}語）",otherQuizBtn:"これらを練習",
 deckOf:"{a} / {b} 枚目",tapReveal:"まず自分で考えてから意味を見ましょう",revealBtn:"意味を見る",prevBtn:"← 前へ",nextCardBtn:"次へ →",listenBtn:"発音を聞く",finishCourseBtn:"覚えたらこの課のテストへ →",finishTopikBtn:"覚えたらTOPIK習得済みリストへ ✓",closeDeckBtn:"カードを閉じる",addToBankBtn:"＋ 単語帳に追加",addedToBank:"単語帳にあります ✓",addAllRadioBtn:"全部単語帳に追加",radioCardNote:"自分で集めたラジオ単語です。単語帳に追加するとミックステストと間違い帳に出てきます。",
-topikAddedToast:"新しい{n}語をTOPIK習得済みリストに追加しました",topikAllLearned:"TOPIK単語を全部覚えました！",topikNoneLearned:"まだTOPIK単語を覚えていません。まず5語覚えましょう",wrongNone:"今は間違いがありません。まず1ラウンド練習しましょう",mixedNone:"出題できる単語がまだありません",courseQuizLabel:"授業テスト · 第1課",topikQuizLabel:"TOPIK習得済みテスト",mixedQuizLabel:"ミックステスト",wrongQuizLabel:"よく間違える単語の特訓",otherQuizLabel:"その他の単語練習",retryQuizLabel:"今回の間違いを再挑戦",
+topikAddedToast:"新しい{n}語をTOPIK習得済みリストに追加しました",topikAllLearned:"TOPIK単語を全部覚えました！",topikNoneLearned:"まだTOPIK単語を覚えていません。まず5語覚えましょう",wrongNone:"今は間違いがありません。まず1ラウンド練習しましょう",mixedNone:"出題できる単語がまだありません",courseQuizLabel:"授業テスト · 第1課",topikQuizLabel:"TOPIK習得済みテスト",mixedQuizLabel:"ミックステスト",wrongQuizLabel:"よく間違える単語の特訓",wrongRemaining:"あと {n} 語を正解しよう",otherQuizLabel:"その他の単語練習",retryQuizLabel:"今回の間違いを再挑戦",
 promptLabel:"問題 · {lang}",promptFallback:"（代替訳）",typeKorean:"この単語を韓国語で入力してください",kbdHint:"韓国語キーボードに切り替えて入力 · Enterでも送信できます",hintBtn:"💡 ヒント",checkBtn:"答え合わせ",checkedBtn:"確認済み",skipBtn:"スキップ",backUnits:"ユニットに戻る",nextBtn:"次の問題 →",seeResultBtn:"結果を見る →",progressOf:"{a} / {b} 問目",sessionScore:"今回 {a} / {b} 正解",streak:"連続正解 {n}",bestStreak:"最高 {n}",attemptsInfo:"練習 {n} 回",wrongTimesInfo:"間違い {n} 回",inputFirst:"先に韓国語を入力してください",correctMsg:"⭕ 正解！",wrongMsg:"❌ おしい！正解は",youWrote:"あなたの答え「{v}」",addedWrong:"間違い帳に追加（合計 {n} 回間違い）",hintToast:"ヒント：最初の文字は「{c}」（全 {n} 文字）",roundDone:"ラウンド完了",againBtn:"もう1ラウンド",retryWrongBtn:"間違いだけ再挑戦",resultDetail:"正答率 {p}% · 最高連続正解 {b} · 間違えた単語 {w} 語",roundWrongTitle:"今回の間違い",noRoundWrong:"今回間違いなし 👏",msgPerfect:"全問正解！すごい！🎉",msgGreat:"よくできました！",msgGood:"いい感じ。間違いをもう一度やると定着します。",msgKeep:"大丈夫、間違い帳はそのためにあります。もう一度やれば伸びます。",
 addWordTitle:"＋ 単語を追加",addWordSub:"自分で追加してすぐ練習",fKo:"韓国語の単語 *",fCat:"分類（任意）",addWordNote:"中国語/英語/日本語/タイ語のうち少なくとも1つ意味を入れてください。",addWordBtn:"単語帳に追加",wordBank:"単語帳",searchPh:"韓国語や訳を検索…",filterAll:"全部",filterCourse:"授業",filterTopik:"TOPIK習得済み",filterRadio:"ラジオ（追加済み）",filterCustom:"自分の単語 / 旧単語",filterWrong:"間違えたことがある",filterMastered:"習得済み",showingCount:"{a} / {b} 語を表示",noWordsFound:"単語が見つかりません",noWordsSub:"キーワードを変えるか、単語を追加してください。",srcCourse:"第1課",srcTopik:"TOPIK",srcRadio:"ラジオ",srcCustom:"自分の単語",srcBasic:"基礎",masteredPill:"習得済み ✓",wrongPill:"間違い {n} 回",practicedInfo:"練習 {a} 回 · 正解 {b} 回",deleteWordConfirm:"「{ko}」を削除しますか？記録も一緒に消えます。",deletedToast:"削除しました",needKo:"韓国語の単語を入力してください",needMeaning:"意味を少なくとも1つ入れてください",alreadyExists:"この単語はすでに単語帳にあります",addedToast:"「{ko}」を追加しました。すぐ練習できます",
 wrongTitle:"よく間違える単語",wrongSub:"間違えた単語が間違い回数順に並んでいます。Naver検索にはネットが必要です。",startWrongBtn:"間違い特訓を開始 →",wrongEmptyTitle:"まだ間違いがありません",wrongEmptySub:"1ラウンド練習すると、間違えた単語が自動でここに出ます。",goPractice:"練習へ",wrongRulesTitle:"ルール",wrongRule1:"間違えるたびにその単語の間違い回数が+1",wrongRule2:"2回以上連続正解すると間違い回数が少しずつ減ります",wrongRule3:"「覚えた」を押すとここから消えます（単語帳には残ります）",clearWrongBtn:"間違い記録を全部消す",practiceThisBtn:"これを練習",markMasteredBtn:"覚えた",naverBtn:"Naverで調べる 🌐",accuracyInfo:"正答率 {p}%",markedToast:"「{ko}」を間違い帳から外しました",clearWrongConfirm:"間違い記録を全部消しますか？単語は残り、回数だけ0になります。",clearedToast:"間違い記録を消しました",
@@ -387,7 +412,7 @@ th:{statTotal:"คลังคำศัพท์",statMastered:"จำได้�
 unitCourse:"① คำศัพท์บทเรียน",unitCourseDesc:"บทที่ 1 새로운 만남 (การพบกันครั้งใหม่) · 32 คำ เรียนจากแฟลชการ์ดก่อน แล้วค่อยทำแบบทดสอบ",unitTopik:"② คำศัพท์ TOPIK",unitTopikDesc:"เรียนคำใหม่ครั้งละ 5 คำ เรียนจบจะเข้าคลังคำที่เรียนแล้ว แบบทดสอบจะออกเฉพาะคำที่เรียนแล้ว",unitMixed:"③ แบบทดสอบรวม",unitMixedDesc:"บทเรียน + TOPIK ที่เรียนแล้ว + คำจากวิทยุที่เพิ่มไว้ + คำที่เพิ่มเอง รวมกันทั้งหมด",unitWrong:"④ คำที่ผิดบ่อย",unitWrongDesc:"ยิ่งผิดบ่อยยิ่งปรากฏบ่อย ฝึกตรงนี้จะก้าวหน้าเร็วที่สุด",
 cardsBtn:"แฟลชการ์ด",quizBtn:"เริ่มทำแบบทดสอบ",learn5Btn:"เรียนคำใหม่ 5 คำ",quizLearnedBtn:"ทดสอบคำที่เรียนแล้ว",topikProgress:"เรียนแล้ว {a} / {b} คำ",mixedCount:"ทดสอบได้ {n} คำ",wrongCount:"มีคำที่ผิดบ่อย {n} คำ",otherPractice:"ฝึกเพิ่มเติม",otherDesc:"คำพื้นฐานจากเวอร์ชันเก่าและคำที่เพิ่มเอง ({n} คำ)",otherQuizBtn:"ฝึกคำเหล่านี้",
 deckOf:"การ์ด {a} / {b}",tapReveal:"คิดก่อน แล้วค่อยกดดูความหมาย",revealBtn:"ดูความหมาย",prevBtn:"← ก่อนหน้า",nextCardBtn:"ถัดไป →",listenBtn:"ฟังเสียง",finishCourseBtn:"เรียนจบแล้ว เริ่มทดสอบบทนี้ →",finishTopikBtn:"เรียนจบแล้ว เพิ่มเข้าคลัง TOPIK ของฉัน ✓",closeDeckBtn:"ปิดแฟลชการ์ด",addToBankBtn:"＋ เพิ่มเข้าคลังคำศัพท์",addedToBank:"อยู่ในคลังแล้ว ✓",addAllRadioBtn:"เพิ่มทั้งหมดเข้าคลัง",radioCardNote:"นี่คือคำจากวิทยุที่คุณรวบรวมเอง เมื่อเพิ่มเข้าคลัง จะปรากฏในแบบทดสอบรวมและสมุดคำผิด",
-topikAddedToast:"เพิ่มคำใหม่ {n} คำเข้าคลัง TOPIK แล้ว",topikAllLearned:"เรียนคำ TOPIK ครบทั้งหมดแล้ว!",topikNoneLearned:"ยังไม่ได้เรียนคำ TOPIK เลย เรียนคำใหม่ 5 คำก่อนนะ",wrongNone:"ตอนนี้ไม่มีคำผิดเลย ลองทำแบบทดสอบก่อนนะ",mixedNone:"ยังไม่มีคำที่ทดสอบได้",courseQuizLabel:"แบบทดสอบบทเรียน · บทที่ 1",topikQuizLabel:"แบบทดสอบ TOPIK ที่เรียนแล้ว",mixedQuizLabel:"แบบทดสอบรวม",wrongQuizLabel:"ฝึกคำที่ผิดบ่อย",otherQuizLabel:"ฝึกคำอื่นๆ",retryQuizLabel:"ทำคำที่ผิดรอบนี้อีกครั้ง",
+topikAddedToast:"เพิ่มคำใหม่ {n} คำเข้าคลัง TOPIK แล้ว",topikAllLearned:"เรียนคำ TOPIK ครบทั้งหมดแล้ว!",topikNoneLearned:"ยังไม่ได้เรียนคำ TOPIK เลย เรียนคำใหม่ 5 คำก่อนนะ",wrongNone:"ตอนนี้ไม่มีคำผิดเลย ลองทำแบบทดสอบก่อนนะ",mixedNone:"ยังไม่มีคำที่ทดสอบได้",courseQuizLabel:"แบบทดสอบบทเรียน · บทที่ 1",topikQuizLabel:"แบบทดสอบ TOPIK ที่เรียนแล้ว",mixedQuizLabel:"แบบทดสอบรวม",wrongQuizLabel:"ฝึกคำที่ผิดบ่อย",wrongRemaining:"เหลืออีก {n} คำที่ต้องตอบให้ถูก",otherQuizLabel:"ฝึกคำอื่นๆ",retryQuizLabel:"ทำคำที่ผิดรอบนี้อีกครั้ง",
 promptLabel:"คำถาม · {lang}",promptFallback:" (คำแปลสำรอง)",typeKorean:"พิมพ์คำนี้เป็นภาษาเกาหลี",kbdHint:"เปลี่ยนเป็นคีย์บอร์ดเกาหลี · กด Enter ก็ส่งได้",hintBtn:"💡 คำใบ้",checkBtn:"ตรวจคำตอบ",checkedBtn:"ตรวจแล้ว",skipBtn:"ข้ามข้อนี้",backUnits:"กลับไปหน่วยเรียน",nextBtn:"ข้อถัดไป →",seeResultBtn:"ดูผล →",progressOf:"ข้อ {a} / {b}",sessionScore:"ถูก {a} / {b} ข้อ",streak:"ถูกติดกัน {n} ข้อ",bestStreak:"สูงสุด {n}",attemptsInfo:"ฝึกแล้ว {n} ครั้ง",wrongTimesInfo:"เคยผิด {n} ครั้ง",inputFirst:"พิมพ์ภาษาเกาหลีก่อนนะ",correctMsg:"⭕ ถูกต้อง!",wrongMsg:"❌ เกือบแล้ว คำตอบที่ถูกคือ",youWrote:"คุณพิมพ์ว่า “{v}”",addedWrong:"เพิ่มเข้าสมุดคำผิดแล้ว (ผิดรวม {n} ครั้ง)",hintToast:"คำใบ้: ตัวแรกคือ “{c}” (ทั้งหมด {n} ตัว)",roundDone:"จบรอบแล้ว",againBtn:"ทำอีกรอบ",retryWrongBtn:"ทำเฉพาะคำที่ผิด",resultDetail:"ความแม่นยำ {p}% · ถูกติดกันสูงสุด {b} ข้อ · ผิด {w} คำ",roundWrongTitle:"คำที่ผิดรอบนี้",noRoundWrong:"รอบนี้ไม่ผิดเลย 👏",msgPerfect:"ถูกทุกข้อ เก่งมาก! 🎉",msgGreat:"ทำได้ดีมาก ทำต่อไปนะ!",msgGood:"ดีแล้ว ทำคำที่ผิดอีกครั้งจะจำแม่นขึ้น",msgKeep:"ไม่เป็นไร สมุดคำผิดมีไว้เพื่อสิ่งนี้ ลองอีกครั้งจะดีขึ้น",
 addWordTitle:"＋ เพิ่มคำศัพท์",addWordSub:"เพิ่มเอง ฝึกได้ทันที",fKo:"คำภาษาเกาหลี *",fCat:"หมวดหมู่ (ไม่บังคับ)",addWordNote:"ใส่ความหมายอย่างน้อยหนึ่งภาษา (จีน/อังกฤษ/ญี่ปุ่น/ไทย) เพื่อให้ทดสอบได้ทุกภาษา",addWordBtn:"เพิ่มเข้าคลังคำศัพท์",wordBank:"คลังคำศัพท์",searchPh:"ค้นหาภาษาเกาหลีหรือคำแปล…",filterAll:"ทั้งหมด",filterCourse:"บทเรียน",filterTopik:"TOPIK ที่เรียนแล้ว",filterRadio:"วิทยุ (เพิ่มแล้ว)",filterCustom:"คำของฉัน / คำเก่า",filterWrong:"เคยผิด",filterMastered:"จำได้แล้ว",showingCount:"แสดง {a} / {b} คำ",noWordsFound:"ไม่พบคำศัพท์",noWordsSub:"ลองคำค้นอื่น หรือเพิ่มคำใหม่",srcCourse:"บทที่ 1",srcTopik:"TOPIK",srcRadio:"วิทยุ",srcCustom:"ของฉัน",srcBasic:"พื้นฐาน",masteredPill:"จำได้แล้ว ✓",wrongPill:"ผิด {n} ครั้ง",practicedInfo:"ฝึก {a} ครั้ง · ถูก {b} ครั้ง",deleteWordConfirm:"ลบ “{ko}” ไหม? บันทึกการเรียนจะถูกลบไปด้วย",deletedToast:"ลบแล้ว",needKo:"กรอกคำภาษาเกาหลี",needMeaning:"ใส่ความหมายอย่างน้อยหนึ่งภาษา",alreadyExists:"คำนี้อยู่ในคลังแล้ว",addedToast:"เพิ่ม “{ko}” แล้ว ฝึกได้เลย",
 wrongTitle:"คำที่ผิดบ่อย",wrongSub:"คำที่เคยผิดทั้งหมด เรียงตามจำนวนครั้งที่ผิด การค้นหาใน Naver ต้องใช้อินเทอร์เน็ต",startWrongBtn:"เริ่มฝึกคำผิด →",wrongEmptyTitle:"ยังไม่มีคำผิด",wrongEmptySub:"ทำแบบทดสอบหนึ่งรอบ คำที่ผิดจะปรากฏที่นี่อัตโนมัติ",goPractice:"ไปฝึก",wrongRulesTitle:"กติกา",wrongRule1:"ผิดหนึ่งครั้ง จำนวนครั้งที่ผิดของคำนั้น +1",wrongRule2:"ตอบถูกติดกัน 2 ครั้งขึ้นไป จำนวนครั้งที่ผิดจะค่อยๆ ลดลง",wrongRule3:"กด “จำได้แล้ว” เพื่อเอาคำออกจากที่นี่ (ยังอยู่ในคลังคำศัพท์)",clearWrongBtn:"ล้างบันทึกคำผิดทั้งหมด",practiceThisBtn:"ฝึกคำนี้",markMasteredBtn:"จำได้แล้ว",naverBtn:"ค้นใน Naver 🌐",accuracyInfo:"ความแม่นยำ {p}%",markedToast:"เอา “{ko}” ออกจากสมุดคำผิดแล้ว",clearWrongConfirm:"ล้างบันทึกคำผิดทั้งหมดไหม? คำศัพท์ยังอยู่ แค่จำนวนครั้งเป็นศูนย์",clearedToast:"ล้างบันทึกคำผิดแล้ว",
@@ -444,6 +469,51 @@ ja:{pronTitle:"発音の再生",pronNote:"単語カードの発音は録音済�
 th:{pronTitle:"การเล่นเสียงอ่าน",pronNote:"เสียงอ่านในแฟลชการ์ดเป็นไฟล์เสียงภาษาเกาหลีที่บันทึกไว้ล่วงหน้า ครั้งแรกที่เล่นคำกลุ่มหนึ่งจะต้องดาวน์โหลดไฟล์เสียงผ่านอินเทอร์เน็ต (หลังจากนั้นเบราว์เซอร์จะเก็บแคชไว้ เล่นออฟไลน์ได้ด้วย) คำที่เพิ่มเองไม่มีเสียงบันทึก จะใช้เสียงในตัวเครื่องแทน (iPhone ต้องดาวน์โหลดเสียงภาษาเกาหลีก่อนและปิดโหมดเงียบ)",pronLoading:"กำลังดาวน์โหลดไฟล์เสียงอ่าน เล่นครั้งแรกอาจต้องรอสักครู่…"}
 };
 Object.keys(I18N_EXTRA3).forEach(function(l){ Object.assign(I18N[l], I18N_EXTRA3[l]); });
+
+
+/* Onboarding, feedback, what's-new strings */
+var I18N_EXTRA4 = {
+zh:{helpTitle:"使用說明與回報",helpSub:"第一次使用說明、問題回報與版本更新內容都在這裡。",helpBtn:"📖 使用說明",feedbackBtn:"💬 回報問題",whatsNewBtn:"✨ 本版更新",versionLabel:"目前版本：{v}",
+guideTitle:"歡迎使用韓文單字複習",guideInstallH:"📱 把 App 放到手機桌面",guideInstallBody:"不用註冊任何帳號，點連結就能用。\n• iPhone（Safari）：點下方「分享」→「加入主畫面」→「新增」。\n• Android（Chrome）：點右上「⋮」選單 →「加入主畫面」或「安裝應用程式」。\n• 如果連結是在 LINE、KakaoTalk 裡打開的，請先改用 Safari（iPhone）或 Chrome（Android）開啟，才找得到「加入主畫面」。\n加好後桌面會有 꼬미 讀書圖示，點它直接打開。",
+guideUseH:"📚 怎麼用",guideUseBody:"單字有四個單元：①課程單字（依課次）②TOPIK 單字（每次學 5 個新字，學過的進你的已學庫，測驗只考已學的）③混合測驗（只考已學完的課程與 TOPIK 單字）④常錯單字（答錯或跳過的字會再出現，直到全部答對為止）。\n• 先看單字卡：韓文下方有 [讀音]，點喇叭聽發音（發音只在單字卡出現）。\n• 測驗時看意思，用韓文鍵盤打出單字。\n• 電台單元：先學聽前單字 → 聽 SBS 官方重播 → 讀韓文大綱 → 投票，再看當天聽眾結果。\n• 答錯的字會進錯題本，可在 Naver 查詞（需要網路）。\n• 設定可切換介面語言（中文／英文／日文／泰文）。\n• 進度、錯題和投票只存在你自己的手機，不會上傳。",
+guideStart:"開始使用 →",closeBtn:"關閉",
+feedbackTitle:"回報問題",feedbackSub:"遇到問題或發現單字有錯，寫在這裡，按「送出反饋」就會直接送給 App 的主人，不用註冊帳號。",fbCat:"類別",fbCatBug:"功能問題",fbCatContent:"單字／內容錯誤",fbCatSuggest:"建議",fbCatOther:"其他",fbDesc:"問題說明 *",fbDescPh:"例如：點喇叭沒有聲音；或某個單字意思不對…",fbContext:"相關單字或頁面（選填）",fbContextPh:"例如：읽다／課程第 3 課單字卡",fbCopy:"📋 複製回報內容",fbSend:"送出反饋",fbSending:"送出中…",fbSent:"已送出，謝謝你的回報！",fbSendFail:"送出失敗，請檢查網路，或改用複製回報內容傳給主人",fbCooldown:"剛送出過，請稍等一下再送",fbNote:"送出時會自動附上 App 版本、介面語言與裝置資訊，方便排查。送不出去時也可以複製內容貼到聊天傳給主人。",fbNeedDesc:"請先寫問題說明",fbCopied:"已複製，貼到聊天裡傳給主人就可以",fbCopyFail:"複製失敗，請長按選取文字手動複製",
+whatsNewTitle:"✨ 更新內容"},
+en:{helpTitle:"Help & feedback",helpSub:"First-time guide, problem reports, and what's new in this version.",helpBtn:"📖 How to use",feedbackBtn:"💬 Report a problem",whatsNewBtn:"✨ What's new",versionLabel:"Current version: {v}",
+guideTitle:"Welcome to Korean Vocabulary Review",guideInstallH:"📱 Put the app on your home screen",guideInstallBody:"No account needed — just open the link.\n• iPhone (Safari): tap Share at the bottom → “Add to Home Screen” → “Add”.\n• Android (Chrome): tap the ⋮ menu at the top right → “Add to Home screen” or “Install app”.\n• If the link opened inside LINE or KakaoTalk, open it in Safari (iPhone) or Chrome (Android) first, or “Add to Home Screen” won't appear.\nThen tap the 꼬미 reading icon on your home screen to open the app.",
+guideUseH:"📚 How it works",guideUseBody:"Four vocabulary units: ① Course words (by lesson) ② TOPIK words (learn 5 new words each time; quizzes only use words you have learned) ③ Mixed quiz (only lessons and TOPIK words you have finished learning) ④ Frequently wrong words (words you miss or skip come back until you get every one right).\n• Study flashcards first: the [pronunciation] is under the Korean word, and the speaker button plays the audio (audio is on flashcards only).\n• In quizzes, read the meaning and type the word with a Korean keyboard.\n• Radio unit: learn the words → listen to the official SBS replay → read the Korean outline → vote, then see that day's listener results.\n• Missed words go to the mistake workbook, with a Naver lookup button (internet required).\n• Switch the interface language in Settings (Chinese / English / Japanese / Thai).\n• Your progress, mistakes, and votes stay on your own phone only.",
+guideStart:"Start →",closeBtn:"Close",
+feedbackTitle:"Report a problem",feedbackSub:"Found a bug or a wrong word? Write it here and tap Send feedback — it goes straight to the app owner. No account needed.",fbCat:"Category",fbCatBug:"Something doesn't work",fbCatContent:"Wrong word / content",fbCatSuggest:"Suggestion",fbCatOther:"Other",fbDesc:"Describe the problem *",fbDescPh:"e.g. Tapping the speaker makes no sound; or a word's meaning is wrong…",fbContext:"Related word or page (optional)",fbContextPh:"e.g. 읽다 / Lesson 3 flashcards",fbCopy:"📋 Copy report",fbSend:"Send feedback",fbSending:"Sending…",fbSent:"Sent — thank you for the report!",fbSendFail:"Sending failed. Check your connection, or copy the report and send it to the owner instead",fbCooldown:"You just sent one — please wait a moment",fbNote:"Your app version, interface language, and device info are attached automatically to help troubleshooting. If sending fails, you can copy the report and paste it to the owner in your chat app.",fbNeedDesc:"Please describe the problem first",fbCopied:"Copied — paste it in your chat to the owner",fbCopyFail:"Copy failed; long-press to select and copy manually",
+whatsNewTitle:"✨ What's new"},
+ja:{helpTitle:"使い方と報告",helpSub:"初めての使い方、問題の報告、このバージョンの更新内容はこちら。",helpBtn:"📖 使い方",feedbackBtn:"💬 問題を報告",whatsNewBtn:"✨ 更新内容",versionLabel:"現在のバージョン：{v}",
+guideTitle:"韓国語単語復習へようこそ",guideInstallH:"📱 アプリをホーム画面に置く",guideInstallBody:"アカウント登録は不要です。リンクを開くだけで使えます。\n• iPhone（Safari）：下の「共有」→「ホーム画面に追加」→「追加」。\n• Android（Chrome）：右上の「⋮」メニュー →「ホーム画面に追加」または「アプリをインストール」。\n• LINEやKakaoTalkの中で開いた場合は、先にSafari（iPhone）またはChrome（Android）で開き直してください。そうしないと「ホーム画面に追加」が出ません。\n追加するとホーム画面に꼬미が本を読むアイコンができ、タップで直接開けます。",
+guideUseH:"📚 使い方",guideUseBody:"単語は4つのユニット：①授業単語（課ごと）②TOPIK単語（毎回新しい5語を覚え、テストは覚えた語だけ）③ミックステスト（勉強し終えた課とTOPIK単語だけ）④よく間違える単語（間違えた・飛ばした語は全部正解するまで再出題）。\n• まず単語カードで勉強：韓国語の下に[読み方]があり、スピーカーで発音が聞けます（音声は単語カードだけ）。\n• テストでは意味を見て、韓国語キーボードで単語を入力します。\n• ラジオ：聞く前の単語 → SBS公式再生 → 韓国語の概要を読む → 投票して、その日のリスナー結果を見る。\n• 間違えた語は間違いノートに入り、Naverで調べられます（ネット必要）。\n• 設定で表示言語を切り替えられます（中国語／英語／日本語／タイ語）。\n• 進捗・間違い・投票は自分のスマホの中だけに保存されます。",
+guideStart:"始める →",closeBtn:"閉じる",
+feedbackTitle:"問題を報告",feedbackSub:"不具合や単語の間違いを見つけたらここに書いて「送信」を押してください。管理者に直接届きます。アカウント登録は不要です。",fbCat:"カテゴリ",fbCatBug:"動作の問題",fbCatContent:"単語／内容の間違い",fbCatSuggest:"提案",fbCatOther:"その他",fbDesc:"問題の説明 *",fbDescPh:"例：スピーカーを押しても音が出ない、単語の意味が違う…",fbContext:"関係する単語やページ（任意）",fbContextPh:"例：읽다／第3課の単語カード",fbCopy:"📋 報告をコピー",fbSend:"送信する",fbSending:"送信中…",fbSent:"送信しました。報告ありがとうございます！",fbSendFail:"送信に失敗しました。接続を確認するか、コピーしてチャットで管理者に送ってください",fbCooldown:"送信したばかりです。少し待ってください",fbNote:"アプリのバージョン、表示言語、端末情報が自動で付きます。送信できない場合はコピーしてチャットで管理者に送ることもできます。",fbNeedDesc:"まず問題の説明を書いてください",fbCopied:"コピーしました。チャットに貼って管理者に送ってください",fbCopyFail:"コピーに失敗しました。長押しで選択して手動でコピーしてください",
+whatsNewTitle:"✨ 更新内容"},
+th:{helpTitle:"วิธีใช้และแจ้งปัญหา",helpSub:"คู่มือครั้งแรก การแจ้งปัญหา และสิ่งที่อัปเดตในเวอร์ชันนี้อยู่ที่นี่",helpBtn:"📖 วิธีใช้",feedbackBtn:"💬 แจ้งปัญหา",whatsNewBtn:"✨ มีอะไรใหม่",versionLabel:"เวอร์ชันปัจจุบัน: {v}",
+guideTitle:"ยินดีต้อนรับสู่การทบทวนคำศัพท์เกาหลี",guideInstallH:"📱 วางแอปไว้บนหน้าจอหลัก",guideInstallBody:"ไม่ต้องสมัครบัญชี เปิดลิงก์ก็ใช้ได้เลย\n• iPhone (Safari): กดปุ่ม “แชร์” ด้านล่าง → “เพิ่มลงในหน้าจอโฮม” → “เพิ่ม”\n• Android (Chrome): กดเมนู “⋮” มุมขวาบน → “เพิ่มลงในหน้าจอหลัก” หรือ “ติดตั้งแอป”\n• ถ้าลิงก์เปิดอยู่ใน LINE หรือ KakaoTalk ให้เปิดใน Safari (iPhone) หรือ Chrome (Android) ก่อน ไม่อย่างนั้นจะไม่มีตัวเลือกเพิ่มลงหน้าจอหลัก\nจากนั้นกดไอคอน 꼬미 อ่านหนังสือบนหน้าจอหลักเพื่อเปิดแอป",
+guideUseH:"📚 วิธีใช้",guideUseBody:"คำศัพท์มี 4 หน่วย: ① คำบทเรียน (ตามบท) ② คำ TOPIK (เรียนคำใหม่ครั้งละ 5 คำ แบบทดสอบใช้เฉพาะคำที่เรียนแล้ว) ③ แบบทดสอบรวม (เฉพาะบทเรียนและคำ TOPIK ที่เรียนจบแล้ว) ④ คำที่ผิดบ่อย (คำที่ตอบผิดหรือข้ามจะกลับมาจนกว่าจะตอบถูกทุกคำ)\n• เรียนแฟลชการ์ดก่อน: [คำอ่าน] อยู่ใต้คำเกาหลี กดลำโพงเพื่อฟังเสียง (เสียงมีเฉพาะในแฟลชการ์ด)\n• ในแบบทดสอบ อ่านความหมายแล้วพิมพ์คำด้วยคีย์บอร์ดภาษาเกาหลี\n• หน่วยวิทยุ: เรียนคำก่อนฟัง → ฟังการเล่นย้อนหลังอย่างเป็นทางการของ SBS → อ่านโครงเรื่องภาษาเกาหลี → โหวต แล้วดูผลของผู้ฟังวันนั้น\n• คำที่ตอบผิดจะเข้าสมุดคำผิด ค้นใน Naver ได้ (ต้องใช้อินเทอร์เน็ต)\n• เปลี่ยนภาษาของแอปได้ในการตั้งค่า (จีน / อังกฤษ / ญี่ปุ่น / ไทย)\n• ความก้าวหน้า คำผิด และการโหวตเก็บไว้ในโทรศัพท์ของคุณเท่านั้น",
+guideStart:"เริ่มเลย →",closeBtn:"ปิด",
+feedbackTitle:"แจ้งปัญหา",feedbackSub:"เจอบั๊กหรือคำที่ผิด เขียนไว้ที่นี่แล้วกดส่ง จะส่งตรงถึงเจ้าของแอปเลย ไม่ต้องสมัครบัญชี",fbCat:"หมวดหมู่",fbCatBug:"ใช้งานไม่ได้",fbCatContent:"คำ / เนื้อหาผิด",fbCatSuggest:"ข้อเสนอแนะ",fbCatOther:"อื่น ๆ",fbDesc:"อธิบายปัญหา *",fbDescPh:"เช่น กดลำโพงแล้วไม่มีเสียง หรือความหมายของคำผิด…",fbContext:"คำหรือหน้าที่เกี่ยวข้อง (ไม่บังคับ)",fbContextPh:"เช่น 읽다 / แฟลชการ์ดบทที่ 3",fbCopy:"📋 คัดลอกข้อความแจ้ง",fbSend:"ส่งข้อความแจ้ง",fbSending:"กำลังส่ง…",fbSent:"ส่งแล้ว ขอบคุณที่แจ้งเข้ามา!",fbSendFail:"ส่งไม่สำเร็จ ตรวจการเชื่อมต่อ หรือคัดลอกข้อความส่งให้เจ้าของแอปแทน",fbCooldown:"เพิ่งส่งไป รอสักครู่ก่อนส่งอีกครั้ง",fbNote:"เวอร์ชันแอป ภาษาของแอป และข้อมูลเครื่องจะแนบให้อัตโนมัติ ถ้าส่งไม่ได้ คัดลอกข้อความวางในแชทส่งให้เจ้าของแอปก็ได้",fbNeedDesc:"กรุณาอธิบายปัญหาก่อน",fbCopied:"คัดลอกแล้ว วางในแชทส่งให้เจ้าของแอปได้เลย",fbCopyFail:"คัดลอกไม่สำเร็จ กดค้างเพื่อเลือกและคัดลอกเอง",
+whatsNewTitle:"✨ มีอะไรใหม่"}
+};
+Object.keys(I18N_EXTRA4).forEach(function(l){ Object.assign(I18N[l], I18N_EXTRA4[l]); });
+
+/* ================= Version & changelog =================
+   FUTURE UPDATES: bump APP_VERSION (YYYY.MM.DD, add .2 etc. for a second
+   release the same day) and prepend a CHANGELOG entry with notes in all
+   four languages. On next open, users whose lastSeenVersion is older see
+   a "What's new" modal with every entry newer than what they last saw. */
+var APP_VERSION = "2026.12.19";
+var CHANGELOG = [
+  {version:"2026.12.19", notes:{
+    zh:["修復發音播放：連續點不同單字的喇叭不再斷斷續續或沒聲音（第一次播放某組單字需下載音檔，請稍等）","單字卡加上 [讀音]，例如 읽다 [익따]","常錯字測驗改為做到全對為止：答錯或跳過的字會再出現","新用戶第一次打開預設英文介面，並顯示使用說明","設定新增「回報問題」，在 App 裡送出就會直接送到主人那邊","之後每次更新，打開 App 會看到更新內容通知"],
+    en:["Fixed pronunciation playback: tapping the speaker for word after word no longer stutters or goes silent (the first play of a word group downloads its audio, please wait a moment)","Flashcards now show the [pronunciation], e.g. 읽다 [익따]","Frequently-wrong quiz now runs until every word is correct: missed or skipped words come back","New users start in English and see a first-time guide","Settings now has “Report a problem” — sending it in the app delivers it straight to the owner","From now on, opening the app after an update shows what changed"],
+    ja:["発音再生を修正：単語を次々にタップしても音が途切れたり消えたりしなくなりました（あるグループの初回再生は音声ダウンロードのため少しお待ちください）","単語カードに[読み方]を表示、例：읽다 [익따]","よく間違える単語テストは全部正解するまで続きます。間違えた・飛ばした語は再出題されます","新しいユーザーは英語表示で始まり、初めての使い方が表示されます","設定に「問題を報告」を追加。アプリから送信すると管理者に直接届きます","今後は更新後にアプリを開くと更新内容が表示されます"],
+    th:["แก้การเล่นเสียงอ่าน: กดลำโพงหลายคำติดกันเสียงไม่ขาดหายหรือเงียบอีกต่อไป (เล่นคำกลุ่มหนึ่งครั้งแรกต้องดาวน์โหลดไฟล์เสียง รอสักครู่)","แฟลชการ์ดแสดง [คำอ่าน] แล้ว เช่น 읽다 [익따]","แบบทดสอบคำที่ผิดบ่อยจะทำจนกว่าจะถูกทุกคำ คำที่ตอบผิดหรือข้ามจะกลับมา","ผู้ใช้ใหม่เริ่มด้วยภาษาอังกฤษและเห็นคู่มือครั้งแรก","การตั้งค่าเพิ่ม “แจ้งปัญหา” ส่งจากในแอปจะถึงเจ้าของแอปโดยตรง","ต่อไปนี้เมื่อเปิดแอปหลังอัปเดต จะเห็นว่ามีอะไรเปลี่ยนแปลง"]}
+  }
+];
 
 var LANG_NAMES = {zh:"中文", en:"English", ja:"日本語", th:"ภาษาไทย"};
 function t(key, vars){
@@ -2932,7 +3002,8 @@ function catalogWords(){
 /* ================= State & migration ================= */
 var STORAGE_KEY = "han_vocab_v4";
 var OLD_STORAGE_KEY = "han_vocab_offline_v3";
-var state = { words:[], settings:{lang:"zh",quizSize:10,strict:"loose"}, radioVotes:{} };
+
+var state = { words:[], settings:{lang:"en",quizSize:10,strict:"loose"}, radioVotes:{} };
 var quiz = { queue:[], idx:0, correct:0, totalAnswered:0, streak:0, bestStreak:0, wrongIds:[], mode:"mixed", lesson:null, answered:false, retryQueue:null };
 var deck = null; /* {context:'course'|'topik'|'radio', words:[], idx:0, revealed:false} */
 var radioStep = 1, radioShowTrans = false, radioDraft = {q1:null,q2:null};
@@ -3052,11 +3123,12 @@ function load(){
     try{
       var parsed = JSON.parse(raw);
       if(parsed && Array.isArray(parsed.words)){
+        HAD_SAVED_DATA = true;
         var migrateCourse = !(parsed.settings && parsed.settings.courseLearnedV1);
         state.words = mergeCatalog(parsed.words, {migrateCourseAttempts:migrateCourse});
         state.settings = Object.assign(state.settings, parsed.settings||{});
         state.settings.courseLearnedV1 = true;
-        if(["zh","en","ja","th"].indexOf(state.settings.lang)===-1) state.settings.lang="zh";
+        if(["zh","en","ja","th"].indexOf(state.settings.lang)===-1) state.settings.lang="en";
         state.radioVotes = normalizeRadioVotes(parsed.radioVotes);
         save(); return;
       }
@@ -3225,6 +3297,117 @@ function cleanForSpeech(text){
     .replace(/(^|\s)-+/g, "$1")            /* -째 -> 째 */
     .replace(/\s+/g, " ").trim();
 }
+/* Standard Korean pronunciation (표준 발음) transcription, rule-based.
+   Follows the same standard Naver Dictionary readings use; generated
+   locally, not copied from Naver. Known limits: lexical exceptions,
+   some compound/Hanja words and loanwords may differ. */
+var G2P_CHO=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+var G2P_JUNG=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+var G2P_JONG=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+var G2P_EXCEPT={"맛있다":"마싣따","멋있다":"머싣따","밟다":"밥따","값어치":"가버치"};
+function g2pSyllables(run){
+  var out=[];
+  for(var i=0;i<run.length;i++){
+    var code=run.charCodeAt(i)-0xAC00;
+    if(code<0||code>11171){ out.push(null); continue; }
+    out.push({c:G2P_CHO[Math.floor(code/588)],v:G2P_JUNG[Math.floor(code%588/28)],j:G2P_JONG[code%28]});
+  }
+  return out;
+}
+function g2pCompose(s){
+  var ci=G2P_CHO.indexOf(s.c), vi=G2P_JUNG.indexOf(s.v), ji=G2P_JONG.indexOf(s.j);
+  if(ci<0||vi<0||ji<0) return "";
+  return String.fromCharCode(0xAC00+ci*588+vi*28+ji);
+}
+var G2P_TENSE={"ㄱ":"ㄲ","ㄷ":"ㄸ","ㅂ":"ㅃ","ㅅ":"ㅆ","ㅈ":"ㅉ"};
+var G2P_ASP={"ㄱ":"ㅋ","ㄷ":"ㅌ","ㅂ":"ㅍ","ㅈ":"ㅊ","ㅅ":"ㅆ"};
+var G2P_CLUSTER={"ㄳ":["ㄱ","ㅅ"],"ㄵ":["ㄴ","ㅈ"],"ㄶ":["ㄴ","ㅎ"],"ㄺ":["ㄹ","ㄱ"],"ㄻ":["ㄹ","ㅁ"],"ㄼ":["ㄹ","ㅂ"],"ㄽ":["ㄹ","ㅅ"],"ㄾ":["ㄹ","ㅌ"],"ㄿ":["ㄹ","ㅍ"],"ㅀ":["ㄹ","ㅎ"],"ㅄ":["ㅂ","ㅅ"]};
+var G2P_CLUSTER_FINAL={"ㄳ":"ㄱ","ㄵ":"ㄴ","ㄶ":"ㄴ","ㄺ":"ㄱ","ㄻ":"ㅁ","ㄼ":"ㄹ","ㄽ":"ㄹ","ㄾ":"ㄹ","ㄿ":"ㅂ","ㅀ":"ㄹ","ㅄ":"ㅂ"};
+var G2P_FINAL={"ㄱ":"ㄱ","ㄲ":"ㄱ","ㅋ":"ㄱ","ㄴ":"ㄴ","ㄷ":"ㄷ","ㅅ":"ㄷ","ㅆ":"ㄷ","ㅈ":"ㄷ","ㅊ":"ㄷ","ㅌ":"ㄷ","ㅎ":"ㄷ","ㄹ":"ㄹ","ㅁ":"ㅁ","ㅂ":"ㅂ","ㅍ":"ㅂ","ㅇ":"ㅇ"};
+function g2pRun(run){
+  if(G2P_EXCEPT[run]) return G2P_EXCEPT[run];
+  var s=g2pSyllables(run), i, a, b;
+  for(i=0;i<s.length;i++){ /* vowel adjustments */
+    if(s[i].v==="ㅖ"&&s[i].c!=="ㅇ") s[i].v="ㅔ";
+    if(s[i].v==="ㅢ"&&s[i].c!=="ㅇ") s[i].v="ㅣ";
+  }
+  for(i=0;i<s.length-1;i++){
+    a=s[i]; b=s[i+1];
+    if(!a.j) continue;
+    var cluster=G2P_CLUSTER[a.j];
+    if(b.c==="ㅇ"){ /* 연음 / ㅎ 탈락 / 구개음화 */
+      if(a.j==="ㅎ"){ a.j=""; continue; }
+      if(a.j==="ㄶ"||a.j==="ㅀ"){ a.j=(a.j==="ㄶ"?"ㄴ":"ㄹ"); continue; }
+      if((a.j==="ㄷ"||a.j==="ㅌ")&&b.v==="ㅣ"){ b.c=(a.j==="ㄷ"?"ㅈ":"ㅊ"); a.j=""; continue; }
+      if(a.j==="ㅇ") continue;
+      if(cluster){
+        if(a.j==="ㅄ"){ a.j="ㅂ"; b.c="ㅆ"; continue; } /* 없어[업써] */
+        a.j=cluster[0]; b.c=cluster[1]; continue;
+      }
+      b.c=a.j; a.j=""; continue;
+    }
+    if(b.c==="ㅎ"){
+      if((a.j==="ㄷ"||a.j==="ㅌ")&&b.v==="ㅣ"){ b.c="ㅊ"; a.j=""; continue; } /* 닫히다[다치다] */
+      if(cluster){ a.j=cluster[0]; if(G2P_ASP[cluster[1]]) b.c=G2P_ASP[cluster[1]]; continue; }
+      if(G2P_ASP[a.j]&&a.j!=="ㅅ"){ b.c=G2P_ASP[a.j]; a.j=""; continue; } /* 입학[이팍] */
+      continue;
+    }
+    if(a.j==="ㅎ"||a.j==="ㄶ"||a.j==="ㅀ"){ /* ㅎ + consonant */
+      var keep=(a.j==="ㄶ"?"ㄴ":a.j==="ㅀ"?"ㄹ":"");
+      if(G2P_ASP[b.c]){ b.c=G2P_ASP[b.c]; a.j=keep; continue; }
+      if(b.c==="ㄴ"){ if(a.j==="ㅀ"){ a.j="ㄹ"; b.c="ㄹ"; } else a.j="ㄴ"; continue; }
+      a.j=keep||"ㄷ"; continue;
+    }
+    if(cluster){
+      if(b.c==="ㄱ"&&(a.j==="ㄺ"||a.j==="ㄼ"||a.j==="ㄽ"||a.j==="ㄾ"||a.j==="ㅀ")){ a.j="ㄹ"; b.c="ㄲ"; continue; } /* 읽고[일꼬] */
+      a.j=G2P_CLUSTER_FINAL[a.j];
+      if(G2P_TENSE[b.c]) b.c=G2P_TENSE[b.c]; /* 앉다[안따] 넓다[널따] */
+      /* fall through: simplified final may still nasalize (읽는[잉는]) */
+      if(b.c==="ㄴ"||b.c==="ㅁ"||b.c==="ㄹ"){
+        if(a.j==="ㄱ"){ a.j="ㅇ"; if(b.c==="ㄹ") b.c="ㄴ"; }
+        else if(a.j==="ㅂ"){ a.j="ㅁ"; if(b.c==="ㄹ") b.c="ㄴ"; }
+        else if(a.j==="ㄹ"&&b.c==="ㄴ") b.c="ㄹ";
+      }
+      continue;
+    }
+    /* 비음화 / 유음화 */
+    var rep=G2P_FINAL[a.j];
+    if(b.c==="ㄴ"||b.c==="ㅁ"){
+      if(rep==="ㄱ") a.j="ㅇ"; else if(rep==="ㄷ") a.j="ㄴ"; else if(rep==="ㅂ") a.j="ㅁ";
+      else if(a.j==="ㄹ"&&b.c==="ㄴ"){ b.c="ㄹ"; }
+      continue;
+    }
+    if(b.c==="ㄹ"){
+      if(rep==="ㄱ"){ a.j="ㅇ"; b.c="ㄴ"; continue; }
+      if(rep==="ㄷ"){ a.j="ㄴ"; b.c="ㄴ"; continue; }
+      if(rep==="ㅂ"){ a.j="ㅁ"; b.c="ㄴ"; continue; }
+      if(a.j==="ㅁ"||a.j==="ㅇ"){ b.c="ㄴ"; continue; }
+      if(a.j==="ㄴ"){ a.j="ㄹ"; b.c="ㄹ"; continue; }
+      continue;
+    }
+    if(a.j==="ㄹ"&&b.c==="ㄴ"){ b.c="ㄹ"; continue; }
+    /* 경음화 */
+    if((rep==="ㄱ"||rep==="ㄷ"||rep==="ㅂ")&&G2P_TENSE[b.c]){ b.c=G2P_TENSE[b.c]; continue; }
+  }
+  for(i=0;i<s.length;i++){ /* 받침 대표음 */
+    if(s[i].j){
+      if(G2P_CLUSTER[s[i].j]) s[i].j=G2P_CLUSTER_FINAL[s[i].j];
+      else if(G2P_FINAL[s[i].j]) s[i].j=G2P_FINAL[s[i].j];
+    }
+  }
+  return s.map(g2pCompose).join("");
+}
+function koreanReading(text){
+  /* Protect "/" alternatives (초복/중복/말복) from cleanForSpeech, which
+     would turn them into commas indistinguishable from real commas. */
+  var clean=cleanForSpeech((text||"").replace(/\//g,"\u0001")).replace(/[.!?。！？,，]+$/,"").trim();
+  if(!clean||!/[\uAC00-\uD7A3]/.test(clean)) return "";
+  return clean.split(/(\s+|\u0001)/).map(function(part){
+    if(part==="\u0001") return "/";
+    if(!part||/^\s+$/.test(part)) return part;
+    return part.replace(/[\uAC00-\uD7A3]+/g,function(run){ return g2pRun(run); });
+  }).join("");
+}
 var AUDIO_FILES = ["audio-0.mp3","audio-1.mp3","audio-2.mp3","audio-3.mp3","audio-4.mp3"];
 var AUDIO_INDEX = {"용돈":[0,0.0,0.843],"목소리":[0,0.993,0.855],"나다":[0,1.998,0.632],"개인 수업을 받다":[0,2.78,1.549],"팀장":[0,4.479,0.764],"신입 사원":[0,5.393,1.154],"팀원":[0,6.697,0.697],"앞으로":[0,7.544,0.77],"궁금하다":[0,8.464,0.915],"모르는 것이 많습니다.":[0,9.529,1.829],"잘 부탁드립니다.":[0,11.508,1.477],"신입 회원":[0,13.135,1.126],"동아리 활동":[0,14.411,1.262],"신입생":[0,15.823,0.905],"많이 도와줘.":[0,16.878,1.269],"회식":[0,18.297,0.597],"새롭다":[0,19.044,0.87],"모임":[0,20.064,0.613],"어디 가는 길이에요?":[0,20.827,1.442],"시간이 별로 없다":[0,22.419,1.628],"아, 참!":[0,24.198,1.252],"맞다":[0,25.6,0.693],"언어 교환":[0,26.443,1.125],"상관없다":[0,27.718,1.087],"부서":[0,28.956,0.68],"컴퓨터 공학":[0,29.786,1.157],"항상 고맙게 생각하다":[0,31.093,2.085],"해외":[0,33.328,0.669],"해외 출장":[0,34.147,1.209],"한식":[0,35.506,0.643],"그때 이후":[0,36.299,1.081],"소개팅":[0,37.53,0.886],"버튼을 누르다":[0,38.567,1.239],"신청하다":[0,39.956,0.994],"가입하다":[0,41.1,0.881],"음료수":[0,42.132,0.868],"소포":[0,43.149,0.836],"복도":[0,44.135,0.797],"보건실":[0,45.082,0.939],"탁구장":[0,46.171,0.818],"모이다":[0,47.139,0.726],"준비물":[0,48.015,0.857],"회비":[0,49.022,0.708],"주의 사항":[0,49.88,1.049],"놓고 나오다":[0,51.078,1.183],"닫히다":[0,52.411,0.797],"입구":[0,53.358,0.715],"이용 규칙":[0,54.223,1.1],"규칙을 지키다":[0,55.474,1.399],"그런 게 있어?":[0,57.023,1.121],"사실은":[0,58.293,0.875],"경비 아저씨":[0,59.318,1.24],"혼나다":[0,60.708,0.766],"반납하다":[0,61.624,0.951],"반납일":[0,62.725,0.829],"연체료":[0,63.704,0.916],"지나다":[0,64.77,0.755],"반납일이 지나다":[0,65.674,1.453],"당연하지!":[0,67.278,1.001],"유학생":[0,68.428,0.857],"또한":[0,69.435,0.647],"느끼다":[0,70.232,0.765],"느낀 점":[0,71.146,0.926],"숙소":[0,72.223,0.878],"일단":[0,73.251,0.79],"적응하다":[0,74.191,0.883],"점점":[0,75.224,0.752],"익숙하다":[0,76.126,0.938],"자신감":[0,77.215,0.873],"자신감이 생기다":[0,78.238,1.529],"해결하다":[0,79.916,0.868],"실력":[0,80.935,0.634],"늘다":[0,81.718,0.677],"한국 사람이 다 됐다":[0,82.545,1.851],"달다":[0,84.546,0.675],"단 음식":[0,85.37,0.969],"가구":[0,86.489,0.672],"가위바위보":[0,87.311,1.057],"이기다":[0,88.518,0.731],"지다":[0,89.399,0.616],"주택가":[0,90.165,0.878],"공기가 맑다":[0,91.193,1.227],"전망":[0,92.571,0.725],"전세":[0,93.446,0.784],"싱크대":[0,94.38,0.941],"물이 안 내려가다":[0,95.471,1.426],"불이 안 들어오다":[0,97.047,1.349],"물이 안 나오다":[0,98.546,1.272],"에어컨이 안 되다":[0,99.968,1.434],"난방이 안 되다":[0,101.552,1.359],"천장":[0,103.061,0.777],"물이 새다":[0,103.989,1.048],"벽":[0,105.186,0.369],"곰팡이가 피다":[0,105.705,1.373],"변기가 막히다":[0,107.229,1.333],"주변 환경":[0,108.711,1.146],"쇼핑몰":[0,110.008,0.968],"시설":[0,111.126,0.76],"깜짝이야":[0,112.036,0.935],"옮기다":[0,113.121,0.763],"오래되다":[0,114.034,0.895],"지저분하다":[0,115.078,1.042],"기숙사":[0,116.27,0.918],"이렇게 하면 어떨까?":[0,117.338,1.649],"아파트":[0,119.137,0.858],"반":[0,120.145,0.61],"반씩 내다":[0,120.906,1.116],"보증금":[0,122.172,0.835],"요금":[0,123.157,0.657],"전기 요금":[0,123.964,1.072],"가스 요금":[0,125.186,1.073],"수도 요금":[0,126.409,1.145],"관리비":[0,127.703,0.852],"냉난방":[0,128.706,0.87],"풀옵션":[0,129.726,0.923],"포함되다":[0,130.799,0.992],"따로":[0,131.941,0.599],"아쉽다":[0,132.69,0.87],"모집하다":[0,133.71,0.939],"기숙사비":[0,134.799,1.026],"무인택배함":[0,135.975,1.104],"세탁실":[0,137.23,1.047],"유료":[0,138.427,0.673],"셰어하우스":[0,139.25,1.157],"제곱미터":[0,140.557,1.053],"공동":[0,141.76,0.712],"서로":[0,142.622,0.681],"지키다":[0,143.453,0.79],"예의를 지키다":[0,144.393,1.323],"외모":[0,145.866,0.707],"어떻게 생겼는데요?":[0,146.723,1.645],"안경을 끼다":[0,148.518,1.162],"단발머리":[0,149.83,0.962],"누군지 알겠다!":[0,150.943,1.503],"체격":[0,152.595,0.587],"체격이 좋다":[0,153.332,1.258],"특징":[0,154.74,0.675],"수염이 있다":[0,155.565,1.139],"머리 모양":[0,156.854,0.919],"파마머리":[0,157.923,0.891],"성격이 밝다":[0,158.965,1.312],"적극적":[0,160.427,0.863],"이해심이 많다":[0,161.44,1.393],"사교적":[0,162.983,0.81],"솔직하다":[0,163.943,1.028],"이야기를 잘 들어 주다":[0,165.121,1.883],"어떻게 알았어?":[0,167.154,1.356],"첫인상":[0,168.66,0.868],"스타일이 좋다":[0,169.678,1.355],"신경을 쓰다":[0,171.183,1.222],"잘생기다":[0,172.555,1.002],"대화가 잘 통하다":[0,173.707,1.605],"인상이 좋다":[0,175.461,1.264],"깊다":[0,176.876,0.689],"생각이 깊다":[0,177.715,1.334],"비밀을 잘 지키다":[0,179.199,1.617],"눈이 높다":[0,180.966,1.103],"발이 넓다":[0,182.219,1.066],"입이 무겁다":[0,183.435,1.249],"취미 활동":[0,184.834,1.238],"활동적":[0,186.222,0.88],"배달시키다":[0,187.252,1.108],"뭐든지 잘 먹어요":[0,188.51,1.735],"빼다":[0,190.395,0.591],"돼지고기 빼고":[0,191.135,1.338],"양":[0,192.623,0.53],"버섯":[0,193.303,0.566],"저분이 드시는 게 뭐예요?":[0,194.019,1.884],"파전":[0,196.053,0.723],"뭘로 만든 거예요?":[0,196.926,1.438],"밀가루":[0,198.514,0.867],"어떻게 먹는 거예요?":[0,199.531,1.464],"양념간장에 찍다":[0,201.145,1.687],"해물":[0,202.982,0.653],"해물탕":[0,203.785,0.875],"끓다":[0,204.81,0.735],"덜다":[0,205.695,0.66],"싸다":[0,206.505,0.658],"돌솥 비빔밥":[0,207.313,1.359],"비비다":[0,208.822,0.735],"점심시간이 다 됐네요":[0,209.707,1.984],"복날":[0,211.841,0.7],"초복, 중복, 말복":[0,212.691,2.339],"더위":[0,215.18,0.749],"땀을 흘리다":[0,216.079,1.127],"힘이 나다":[0,217.357,0.992],"이야기 좀 하면서 기다리지요, 뭐":[0,218.499,3.37],"탕":[0,222.019,0.538],"삼계탕, 갈비탕":[0,222.708,2.111],"종류":[0,224.969,0.708],"이제 우리 차례예요":[0,225.827,1.665],"닭이 다 떨어졌어요":[0,227.642,1.813],"네? 뭐라고요?":[0,229.606,1.552],"돼지국밥":[0,231.307,0.93],"어묵":[0,232.387,0.536],"밀면":[0,233.074,0.745],"둘이 먹다가 하나가 죽어도 모를 만큼 맛있다":[0,233.969,3.768],"거의":[0,237.887,0.656],"방금":[0,238.693,0.709],"잡다":[0,239.552,0.728],"끓이다":[0,240.43,0.708],"섞다":[0,241.287,0.77],"얼음":[0,242.207,0.588],"잊다":[0,242.945,0.672],"지역":[0,243.767,0.574],"귀찮다":[0,244.491,0.977],"꾸준히":[0,245.618,0.772],"밀리다":[0,246.539,0.763],"밀린 집안일":[0,247.452,1.299],"집안일":[0,248.901,0.785],"스트레스가 풀리다":[0,249.835,1.658],"자연":[0,251.643,0.695],"안정되다":[0,252.488,0.988],"뜨개질":[0,253.627,0.797],"편집":[0,254.573,0.675],"주짓수":[0,255.399,0.977],"상쾌하다":[0,256.526,0.978],"푹 빠지다":[0,257.654,1.088],"대단하다":[0,258.892,0.885],"째":[0,259.927,0.578],"가사":[0,260.655,0.661],"보람":[0,261.466,0.621],"보람이 있다":[0,262.237,1.066],"평소":[0,263.453,0.773],"끼리":[0,264.376,0.638],"충전되다":[0,265.164,1.051],"에너지가 충전되다":[0,266.365,1.751],"불안하다":[0,268.265,0.837],"아무것도 안 하다":[0,269.252,1.431],"내향형":[0,270.833,0.791],"외향형":[0,271.774,0.78],"휴식":[0,272.705,0.616],"노력":[0,273.471,0.574],"사 놓다":[0,274.195,0.923],"평일":[0,275.268,0.69],"그 외":[0,276.108,0.761],"기분이 들다":[0,277.019,1.147],"아깝다":[0,278.316,0.865],"소리를 지르다":[0,279.331,1.267],"살아 있다":[0,280.748,0.982],"어울리다":[0,281.88,0.864],"자세히":[0,282.894,0.833],"지원하다":[0,283.877,0.886],"형제":[0,284.913,0.809],"켜지다":[0,285.872,0.724],"수리비":[0,286.746,0.849],"낫다":[0,287.745,0.727],"기회":[0,288.622,0.664],"버튼이 안 눌러지다":[0,289.436,1.583],"소음":[0,291.169,0.721],"소음이 심해지다":[0,292.04,1.499],"작동":[0,293.689,0.743],"작동이 안 되다":[0,294.581,1.361],"할인":[0,296.092,0.676],"결과":[0,296.918,0.736],"남기다":[0,297.804,0.807],"사물함":[0,298.761,0.798],"놓고 다니다":[0,299.709,1.172],"멀리":[0,301.031,0.721],"소리가 안 나오다":[0,301.901,1.42],"화면이 안 나오다":[0,303.471,1.37],"전원이 안 들어오다":[0,304.992,1.485],"이용자":[0,306.627,0.872],"상담원":[0,307.649,0.946],"연결":[0,308.746,0.73],"지연되다":[0,309.625,0.948],"모델명":[0,310.723,0.823],"구입":[0,311.696,0.518],"플러그":[0,312.364,0.802],"콘센트":[0,313.316,0.987],"꽂다":[0,314.453,0.693],"건전지":[0,315.296,0.983],"서비스 기사":[0,316.428,1.324],"가능하다":[0,317.903,0.83],"연락 가능하다":[0,318.883,1.332],"고객":[0,320.365,0.599],"들다":[0,321.113,0.658],"글을 올리다":[0,321.921,1.103],"불만":[0,323.174,0.71],"사실":[0,324.033,0.766],"관람하다":[0,324.949,0.92],"남성":[0,326.019,0.741],"대부분":[0,326.91,0.824],"배송되다":[0,327.884,0.99],"예를 들어":[0,329.024,0.906],"정확하다":[0,330.08,0.963],"속도":[0,331.194,0.841],"급하다":[0,332.184,0.765],"달리다":[0,333.099,0.746],"뒷문":[0,333.995,0.773],"안전하다":[0,334.918,0.9],"원하다":[0,335.968,0.756],"부족하다":[0,336.873,0.904],"글씨":[0,337.928,0.868],"응원하다":[0,338.946,0.867],"지나가다":[0,339.962,0.891],"힘을 내다":[0,341.004,1.034],"비키다":[0,342.188,0.77],"세탁하다":[0,343.107,1.0],"내용물":[0,344.257,0.868],"화장품":[0,345.275,0.879],"깨지다":[0,346.305,0.72],"항공편":[0,347.175,0.967],"저울":[0,348.292,0.713],"올려놓다":[0,349.155,0.977],"부서지다":[0,350.281,0.859],"배편":[0,351.29,0.756],"하나하나":[0,352.196,0.851],"따라 하다":[0,353.197,0.856],"열차":[0,354.203,0.784],"이번 정류장에서 내리실 분은 벨을 눌러 주시기 바랍니다":[0,355.138,4.707],"이 역은 승강장과 열차 사이가 넓습니다":[0,359.995,3.645],"할인되다":[0,363.79,0.934],"어린이":[0,364.873,0.752],"행사":[0,365.775,0.701],"선착순":[0,366.627,1.086],"예정":[0,367.862,0.659],"관리 사무소":[0,368.671,1.3],"층간 소음":[0,370.121,1.24],"가전제품":[0,371.512,1.043],"캠핑장":[0,372.705,0.957],"분리하다":[0,373.812,0.84],"공사":[0,374.802,0.741],"공사 중":[0,375.693,0.87],"해설":[0,376.713,0.678],"해설하다":[0,377.54,0.865],"금연":[0,378.555,0.677],"행동하다":[0,379.382,0.897],"반려동물":[0,380.429,0.982],"목줄":[0,381.561,0.812],"관람객":[0,382.523,0.833],"공지하다":[0,383.506,0.895],"음식물 쓰레기":[0,384.551,1.426],"일반 쓰레기":[0,386.127,1.26],"재활용 쓰레기":[0,387.537,1.363],"분리배출":[0,389.05,1.072],"벌금":[0,390.272,0.713],"뼈":[0,391.135,0.568],"달걀 껍데기":[0,391.853,1.408],"정해져 있다":[0,393.411,1.112],"거절하다":[0,394.673,0.876],"요청":[0,395.699,0.711],"투표":[0,396.56,0.74],"피하다":[0,397.45,0.724],"연구":[0,398.324,0.739],"차돌짬뽕":[0,399.213,1.114],"중식":[0,400.477,0.683],"담백하다":[0,401.31,0.98],"얼근하다":[0,402.439,0.907],"느끼하다":[0,403.496,0.887],"조개":[0,404.533,0.714],"껍데기":[0,405.397,0.86],"바르다":[0,406.407,0.699],"칠리새우":[0,407.256,0.959],"얼얼하다":[0,408.365,0.877],"월등하다":[0,409.392,0.95],"나뉘다":[0,410.492,0.755],"리서치":[0,411.397,1.028],"녹아내리다":[0,412.575,1.02],"끌리다":[0,413.745,0.722],"강제":[0,414.617,0.803],"차단하다":[0,415.57,0.881],"붙잡다":[0,416.601,0.889],"흔쾌히":[0,417.64,0.851],"거리낌":[0,418.641,0.807],"조심스럽다":[0,419.598,1.214],"억울하다":[0,420.962,0.874],"둘러보다":[0,421.986,0.891],"경험":[1,0.0,0.615],"준비":[1,0.765,0.764],"계획":[1,1.679,0.587],"결정":[1,2.415,0.775],"선택":[1,3.34,0.755],"이유":[1,4.245,0.716],"방법":[1,5.111,0.612],"문제":[1,5.873,0.795],"변화":[1,6.818,0.656],"발전":[1,7.624,0.8],"환경":[1,8.573,0.702],"사회":[1,9.426,0.728],"문화":[1,10.304,0.659],"경제":[1,11.113,0.841],"건강":[1,12.104,0.721],"운동":[1,12.975,0.708],"습관":[1,13.832,0.847],"성공":[1,14.829,0.744],"실패":[1,15.722,0.859],"가능성":[1,16.731,0.854],"중요하다":[1,17.735,0.87],"필요하다":[1,18.755,0.834],"다양하다":[1,19.739,0.842],"특별하다":[1,20.731,0.899],"편리하다":[1,21.78,0.87],"복잡하다":[1,22.8,0.982],"간단하다":[1,23.932,0.932],"어색하다":[1,25.014,0.929],"부담스럽다":[1,26.093,1.081],"만족하다":[1,27.324,0.989],"실망하다":[1,28.463,0.96],"걱정하다":[1,29.572,0.944],"기대하다":[1,30.666,0.862],"비교하다":[1,31.678,0.857],"설명하다":[1,32.684,0.95],"확인하다":[1,33.784,0.858],"예약하다":[1,34.792,0.915],"취소하다":[1,35.858,0.931],"참석하다":[1,36.939,0.985],"졸업하다":[1,38.074,0.913],"취직하다":[1,39.136,0.978],"이사하다":[1,40.264,0.847],"여행하다":[1,41.261,0.849],"소개하다":[1,42.261,0.889],"연락하다":[1,43.3,0.924],"대화하다":[1,44.374,0.873],"토론하다":[1,45.397,0.863],"이용하다":[1,46.41,0.86],"제공하다":[1,47.42,0.895],"포함하다":[1,48.465,0.911],"증가하다":[1,49.527,0.905],"감소하다":[1,50.582,0.91],"유지하다":[1,51.642,0.852],"포기하다":[1,52.644,0.872],"계속하다":[1,53.667,0.935],"사용하다":[1,54.752,0.901],"시작하다":[1,55.803,0.947],"끝나다":[1,56.9,0.732],"만들다":[1,57.781,0.836],"보내다":[1,58.767,0.717],"받다":[1,59.634,0.669],"찾다":[1,60.453,0.706],"알다":[1,61.31,0.648],"모르다":[1,62.108,0.742],"생각하다":[1,63.0,0.998],"기억하다":[1,64.147,0.897],"배우다":[1,65.194,0.686],"가르치다":[1,66.03,0.887],"연습하다":[1,67.066,0.96],"읽다":[1,68.176,0.664],"쓰다":[1,68.99,0.632],"듣다":[1,69.772,0.65],"말하다":[1,70.572,0.745],"묻다":[1,71.467,0.716],"대답하다":[1,72.333,0.93],"보다":[1,73.413,0.595],"보이다":[1,74.158,0.697],"만나다":[1,75.005,0.785],"헤어지다":[1,75.94,0.814],"기다리다":[1,76.904,0.852],"도착하다":[1,77.906,0.943],"출발하다":[1,78.999,0.925],"돌아가다":[1,80.074,0.859],"돌아오다":[1,81.083,0.855],"들어가다":[1,82.088,0.819],"나오다":[1,83.057,0.757],"올라가다":[1,83.964,0.888],"내려가다":[1,85.002,0.901],"건너다":[1,86.053,0.768],"타다":[1,86.97,0.586],"내리다":[1,87.706,0.743],"걷다":[1,88.599,0.707],"뛰다":[1,89.455,0.594],"앉다":[1,90.199,0.723],"서다":[1,91.072,0.66],"눕다":[1,91.882,0.745],"자다":[1,92.777,0.62],"일어나다":[1,93.547,0.845],"먹다":[1,94.542,0.699],"마시다":[1,95.391,0.769],"사다":[1,96.31,0.661],"팔다":[1,97.121,0.683],"주다":[1,97.955,0.621],"빌리다":[1,98.726,0.752],"빌려주다":[1,99.628,0.903],"입다":[1,100.681,0.668],"벗다":[1,101.499,0.666],"신다":[1,102.315,0.763],"열다":[1,103.228,0.691],"닫다":[1,104.069,0.704],"켜다":[1,104.923,0.605],"끄다":[1,105.678,0.572],"놓다":[1,106.401,0.706],"던지다":[1,107.257,0.769],"받치다":[1,108.177,0.748],"밀다":[1,109.075,0.698],"당기다":[1,109.922,0.763],"내려놓다":[1,110.835,0.988],"고치다":[1,111.973,0.764],"바꾸다":[1,112.887,0.749],"선택되다":[1,113.785,1.069],"결정하다":[1,115.004,0.982],"정하다":[1,116.136,0.741],"시도하다":[1,117.027,0.895],"성공하다":[1,118.072,0.959],"실패하다":[1,119.181,0.981],"이루다":[1,120.312,0.702],"넘다":[1,121.164,0.739],"줄다":[1,122.053,0.686],"모으다":[1,122.889,0.754],"나누다":[1,123.793,0.745],"합치다":[1,124.688,0.776],"비교되다":[1,125.613,0.937],"조사하다":[1,126.701,0.901],"연구하다":[1,127.752,0.904],"개발하다":[1,128.806,0.863],"생산하다":[1,129.82,0.985],"판매하다":[1,130.954,0.869],"광고하다":[1,131.974,0.902],"추천하다":[1,133.025,0.923],"제안하다":[1,134.099,0.867],"요청하다":[1,135.115,0.909],"허락하다":[1,136.174,0.887],"금지하다":[1,137.211,0.891],"주의하다":[1,138.253,0.835],"조심하다":[1,139.238,0.931],"준비하다":[1,140.319,0.895],"계획하다":[1,141.364,0.922],"예상하다":[1,142.436,0.9],"상상하다":[1,143.486,0.988],"꿈꾸다":[1,144.624,0.798],"바라다":[1,145.572,0.722],"필요로 하다":[1,146.444,1.025],"좋아하다":[1,147.619,0.858],"싫어하다":[1,148.626,0.89],"사랑하다":[1,149.666,0.9],"미워하다":[1,150.716,0.855],"존경하다":[1,151.721,0.935],"믿다":[1,152.807,0.685],"의심하다":[1,153.642,0.928],"인정하다":[1,154.719,0.913],"부인하다":[1,155.782,0.83],"동의하다":[1,156.762,0.853],"반대하다":[1,157.766,0.891],"찬성하다":[1,158.807,0.945],"약속하다":[1,159.902,0.98],"사과하다":[1,161.032,0.916],"감사하다":[1,162.098,0.924],"축하하다":[1,163.172,0.91],"환영하다":[1,164.233,0.871],"초대하다":[1,165.254,0.851],"방문하다":[1,166.255,0.889],"구경하다":[1,167.293,0.883],"즐기다":[1,168.326,0.801],"웃다":[1,169.277,0.669],"울다":[1,170.096,0.661],"화나다":[1,170.907,0.743],"놀라다":[1,171.801,0.79],"걱정되다":[1,172.741,1.034],"긴장하다":[1,173.924,0.947],"편안하다":[1,175.021,0.902],"피곤하다":[1,176.073,0.917],"아프다":[1,177.141,0.748],"쉬다":[1,178.039,0.702],"놀다":[1,178.891,0.695],"운동하다":[1,179.736,0.906],"춤추다":[1,180.792,0.867],"노래하다":[1,181.81,0.856],"연주하다":[1,182.816,0.893],"그리다":[1,183.859,0.712],"찍다":[1,184.721,0.707],"시청하다":[1,185.578,0.929],"읽어주다":[1,186.657,0.907],"적다":[1,187.714,0.71],"지우다":[1,188.574,0.733],"복사하다":[1,189.457,0.903],"인쇄하다":[1,190.51,0.907],"저장하다":[1,191.566,0.902],"삭제하다":[1,192.619,0.963],"검색하다":[1,193.731,0.968],"다운로드하다":[1,194.849,1.089],"업로드하다":[1,196.088,0.996],"연결하다":[1,197.234,0.923],"설치하다":[1,198.307,0.963],"사용되다":[1,199.421,1.0],"작동하다":[1,200.57,0.939],"고장나다":[1,201.66,0.951],"수리하다":[1,202.761,0.863],"청소하다":[1,203.773,0.94],"빨래하다":[1,204.863,0.861],"요리하다":[1,205.874,0.846],"준비되다":[1,206.87,0.952],"정리하다":[1,207.971,0.879],"버리다":[1,209.0,0.693],"줍다":[1,209.844,0.738],"찾아보다":[1,210.732,0.903],"알아보다":[1,211.785,0.859],"알리다":[1,212.794,0.747],"전하다":[1,213.691,0.747],"설명되다":[1,214.588,1.046],"이해하다":[1,215.784,0.812],"이해되다":[1,216.746,0.877],"외우다":[1,217.773,0.73],"복습하다":[1,218.653,0.953],"예습하다":[1,219.756,0.937],"시험 보다":[1,220.843,1.074],"합격하다":[1,222.068,0.965],"떨어지다":[1,223.182,0.81],"입학하다":[1,224.143,0.927],"전학하다":[1,225.22,0.917],"휴학하다":[1,226.287,0.923],"복학하다":[1,227.36,0.955],"출근하다":[1,228.464,0.929],"퇴근하다":[1,229.543,0.883],"야근하다":[1,230.576,0.889],"휴가 가다":[1,231.615,0.963],"출장 가다":[1,232.729,1.085],"회의하다":[1,233.964,0.812],"발표하다":[1,234.926,0.902],"보고하다":[1,235.978,0.832],"작성하다":[1,236.96,0.94],"제출하다":[1,238.05,0.917],"처리하다":[1,239.117,0.832],"담당하다":[1,240.099,0.91],"협력하다":[1,241.159,0.992],"경쟁하다":[1,242.301,0.938],"싸우다":[1,243.388,0.764],"화해하다":[1,244.302,0.816],"돕다":[1,245.268,0.712],"도와주다":[1,246.13,0.878],"부탁하다":[1,247.157,0.915],"받아들이다":[1,248.222,0.962],"제외하다":[1,249.334,0.865],"크다":[1,250.35,0.576],"작다":[1,251.075,0.721],"많다":[1,251.946,0.72],"좋다":[1,252.816,0.719],"나쁘다":[1,253.685,0.81],"빠르다":[1,254.645,0.654],"느리다":[1,255.449,0.719],"쉽다":[1,256.317,0.791],"어렵다":[1,257.258,0.82],"가깝다":[1,258.228,0.911],"멀다":[1,259.289,0.696],"높다":[1,260.135,0.721],"낮다":[1,261.006,0.711],"길다":[1,261.867,0.678],"짧다":[1,262.695,0.742],"넓다":[1,263.586,0.735],"좁다":[1,264.471,0.739],"두껍다":[1,265.36,0.873],"얇다":[1,266.382,0.745],"무겁다":[1,267.277,0.88],"가볍다":[1,268.308,0.864],"밝다":[1,269.322,0.684],"어둡다":[1,270.156,0.853],"뜨겁다":[1,271.159,0.819],"차갑다":[1,272.127,0.849],"따뜻하다":[1,273.126,0.892],"시원하다":[1,274.168,0.945],"춥다":[1,275.262,0.749],"덥다":[1,276.162,0.723],"맛있다":[1,277.035,0.845],"맛없다":[1,278.03,0.856],"짜다":[1,279.036,0.617],"시다":[1,279.803,0.642],"맵다":[1,280.595,0.73],"고소하다":[1,281.474,0.853],"싱겁다":[1,282.477,0.973],"신선하다":[1,283.6,1.007],"깨끗하다":[1,284.757,0.931],"더럽다":[1,285.838,0.82],"조용하다":[1,286.808,0.889],"시끄럽다":[1,287.847,1.048],"바쁘다":[1,289.045,0.768],"한가하다":[1,289.963,0.881],"재미있다":[1,290.994,0.934],"재미없다":[1,292.078,0.961],"즐겁다":[1,293.189,0.923],"행복하다":[1,294.262,0.962],"슬프다":[1,295.374,0.855],"기쁘다":[1,296.379,0.794],"무섭다":[1,297.322,0.85],"위험하다":[1,298.322,0.867],"건강하다":[1,299.339,0.918],"약하다":[1,300.407,0.786],"강하다":[1,301.343,0.719],"젊다":[1,302.212,0.74],"늙다":[1,303.102,0.738],"유명하다":[1,303.989,0.885],"인기 있다":[1,305.024,1.02],"비싸다":[1,306.193,0.795],"값싸다":[1,307.138,0.821],"풍부하다":[1,308.109,0.937],"충분하다":[1,309.196,0.945],"적당하다":[1,310.291,0.937],"확실하다":[1,311.378,0.908],"분명하다":[1,312.436,0.902],"애매하다":[1,313.488,0.822],"복잡해지다":[1,314.46,1.13],"단순하다":[1,315.74,0.949],"자세하다":[1,316.839,0.902],"대충":[1,317.89,0.741],"꼼꼼하다":[1,318.782,0.923],"성실하다":[1,319.854,0.969],"친절하다":[1,320.973,0.961],"상냥하다":[1,322.084,0.965],"예의 바르다":[1,323.199,1.11],"정직하다":[1,324.459,1.006],"용감하다":[1,325.614,0.956],"똑똑하다":[1,326.72,0.946],"게으르다":[1,327.816,0.829],"부지런하다":[1,328.795,0.973],"활발하다":[1,329.918,0.902],"차분하다":[1,330.971,0.886],"여유롭다":[1,332.006,0.983],"심심하다":[1,333.14,1.023],"외롭다":[1,334.312,0.849],"그립다":[1,335.312,0.764],"부끄럽다":[1,336.225,0.964],"자랑스럽다":[1,337.34,1.152],"후회하다":[1,338.642,0.832],"다행이다":[1,339.625,0.85],"안타깝다":[1,340.625,1.071],"섭섭하다":[1,341.846,1.038],"답답하다":[1,343.034,0.968],"시원찮다":[1,344.152,1.165],"괜찮다":[1,345.467,0.999],"이상하다":[1,346.615,0.879],"신기하다":[1,347.644,0.953],"놀랍다":[1,348.747,0.874],"훌륭하다":[1,349.771,0.899],"평범하다":[1,350.82,0.933],"흔하다":[1,351.902,0.698],"드물다":[1,352.751,0.746],"귀하다":[1,353.647,0.712],"소중하다":[1,354.508,0.924],"값지다":[1,355.583,0.787],"유용하다":[1,356.519,0.871],"쓸모없다":[1,357.54,1.062],"불가능하다":[1,358.752,1.015],"당연하다":[1,359.917,0.884],"필요없다":[1,360.95,0.948],"중요해지다":[1,362.048,1.042],"심각하다":[1,363.24,1.042],"가볍게":[1,364.431,0.918],"무겁게":[1,365.499,0.943],"빠르게":[1,366.592,0.755],"천천히":[1,367.497,0.831],"자주":[1,368.479,0.726],"가끔":[1,369.355,0.717],"항상":[1,370.223,0.732],"늘":[1,371.104,0.588],"보통":[1,371.842,0.672],"주로":[1,372.664,0.619],"특히":[1,373.433,0.753],"아주":[1,374.336,0.688],"매우":[1,375.174,0.621],"너무":[1,375.945,0.718],"꽤":[1,376.812,0.608],"조금":[1,377.571,0.657],"많이":[1,378.378,0.667],"전혀":[1,379.195,0.675],"별로":[1,380.02,0.699],"갑자기":[1,380.869,0.879],"드디어":[1,381.898,0.692],"결국":[1,382.74,0.601],"먼저":[1,383.491,0.748],"나중에":[1,384.389,0.77],"미리":[1,385.308,0.682],"바로":[1,386.14,0.612],"곧":[1,386.902,0.387],"이미":[1,387.44,0.68],"아직":[1,388.269,0.548],"다시":[1,388.967,0.767],"함께":[1,389.884,0.797],"혼자":[1,390.831,0.688],"직접":[1,391.669,0.668],"간접적으로":[1,392.487,1.109],"특히나":[1,393.747,0.719],"물론":[1,394.615,0.737],"아마":[1,395.503,0.584],"혹시":[1,396.236,0.801],"반드시":[1,397.187,0.9],"꼭":[1,398.238,0.372],"절대":[1,398.759,0.822],"상당히":[1,399.731,0.867],"비교적":[1,400.748,0.736],"대체로":[1,401.634,0.809],"주로써":[1,402.592,0.854],"사람":[1,403.596,0.668],"친구":[1,404.414,0.758],"가족":[1,405.323,0.582],"부모":[1,406.055,0.635],"어머니":[1,406.84,0.717],"아버지":[1,407.707,0.811],"자매":[1,408.669,0.692],"아이":[1,409.511,0.707],"어른":[1,410.368,0.685],"학생":[1,411.203,0.693],"선생님":[1,412.046,0.856],"회사원":[1,413.052,0.822],"직원":[1,414.024,0.739],"사장":[1,414.913,0.691],"손님":[1,415.754,0.731],"의사":[1,416.635,0.689],"간호사":[1,417.475,0.794],"경찰":[1,418.419,0.814],"공무원":[1,419.384,0.829],"농부":[1,420.362,0.758],"요리사":[1,421.27,0.801],"가수":[1,422.221,0.712],"배우":[1,423.083,0.596],"작가":[1,423.829,0.723],"기자":[1,424.702,0.654],"변호사":[1,425.506,0.79],"기술자":[1,426.445,0.929],"전문가":[1,427.524,0.838],"지도자":[1,428.512,0.801],"국민":[1,429.462,0.799],"시민":[1,430.411,0.788],"주민":[1,431.349,0.765],"외국인":[1,432.264,0.889],"관광객":[1,433.303,0.886],"여행자":[1,434.339,0.833],"이웃":[1,435.322,0.476],"동료":[1,435.947,0.694],"선배":[1,436.792,0.735],"후배":[1,437.677,0.639],"연인":[1,438.466,0.692],"부부":[1,439.308,0.646],"신랑":[1,440.104,0.756],"신부":[1,441.01,0.806],"아기":[1,441.966,0.674],"청소년":[1,442.79,0.877],"노인":[1,443.817,0.692],"여성":[1,444.659,0.668],"인간":[1,445.477,0.768],"개인":[1,446.396,0.682],"단체":[1,447.228,0.833],"조직":[1,448.211,0.599],"기업":[1,448.96,0.517],"정부":[1,449.627,0.748],"국가":[1,450.525,0.713],"도시":[1,451.388,0.722],"시골":[1,452.26,0.743],"마을":[1,453.153,0.661],"사회생활":[1,453.964,1.022],"생활":[1,455.136,0.741],"일상":[1,456.027,0.787],"습관성":[1,456.965,0.989],"성격":[1,458.104,0.66],"태도":[1,458.914,0.666],"행동":[1,459.73,0.689],"습성":[1,460.569,0.773],"생각":[1,461.492,0.668],"의견":[1,462.309,0.742],"주장":[1,463.202,0.675],"감정":[1,464.027,0.73],"기분":[1,464.907,0.752],"마음":[1,465.809,0.617],"정신":[1,466.576,0.86],"의지":[1,467.586,0.766],"용기":[1,468.502,0.73],"책임감":[1,469.383,0.864],"인내심":[1,470.397,0.862],"호기심":[1,471.409,0.831],"관심":[1,472.39,0.769],"흥미":[1,473.309,0.715],"취미":[1,474.174,0.698],"특기":[1,475.021,0.743],"능력":[1,475.914,0.619],"재능":[1,476.683,0.673],"지식":[1,477.506,0.644],"정보":[1,478.3,0.745],"자료":[1,479.195,0.695],"소식":[1,480.04,0.656],"뉴스":[1,480.846,0.796],"기사":[1,481.793,0.656],"광고":[1,482.598,0.741],"방송":[2,0.0,0.735],"프로그램":[2,0.885,0.843],"영화":[2,1.878,0.656],"음악":[2,2.683,0.511],"노래":[2,3.344,0.642],"공연":[2,4.137,0.689],"전시회":[2,4.976,0.85],"축제":[2,5.975,0.828],"모임장소":[2,6.953,1.162],"약속":[2,8.265,0.703],"계획표":[2,9.118,0.873],"일정":[2,10.141,0.733],"시간표":[2,11.025,0.96],"날짜":[2,12.134,0.792],"요일":[2,13.077,0.672],"주말":[2,13.899,0.667],"휴일":[2,14.716,0.644],"방학":[2,15.51,0.545],"계절":[2,16.205,0.701],"봄":[2,17.056,0.477],"여름":[2,17.683,0.577],"가을":[2,18.41,0.635],"겨울":[2,19.195,0.623],"날씨":[2,19.968,0.878],"기온":[2,20.996,0.692],"비":[2,21.838,0.551],"눈":[2,22.54,0.588],"바람":[2,23.277,0.609],"구름":[2,24.036,0.591],"하늘":[2,24.777,0.649],"바다":[2,25.576,0.575],"산":[2,26.301,0.668],"강":[2,27.12,0.545],"호수":[2,27.815,0.699],"섬":[2,28.664,0.593],"숲":[2,29.407,0.439],"나무":[2,29.996,0.643],"꽃":[2,30.789,0.41],"풀":[2,31.349,0.627],"동물":[2,32.126,0.703],"식물":[2,32.979,0.787],"환경오염":[2,33.917,0.95],"쓰레기":[2,35.016,0.846],"재활용":[2,36.012,0.796],"에너지":[2,36.959,0.795],"전기":[2,37.904,0.754],"물":[2,38.808,0.571],"불":[2,39.529,0.542],"공기":[2,40.221,0.738],"땅":[2,41.109,0.486],"길":[2,41.745,0.543],"다리":[2,42.438,0.652],"건물":[2,43.24,0.726],"집":[2,44.116,0.412],"방":[2,44.678,0.521],"문":[2,45.349,0.614],"창문":[2,46.113,0.8],"바닥":[2,47.063,0.548],"계단":[2,47.761,0.754],"엘리베이터":[2,48.665,1.103],"주차장":[2,49.918,0.886],"공원":[2,50.954,0.677],"시장":[2,51.781,0.733],"상점":[2,52.663,0.783],"백화점":[2,53.596,0.835],"편의점":[2,54.581,0.759],"식당":[2,55.49,0.779],"카페":[2,56.418,0.742],"병원":[2,57.31,0.727],"약국":[2,58.188,0.619],"은행":[2,58.956,0.608],"우체국":[2,59.714,0.78],"도서관":[2,60.644,0.867],"학교":[2,61.661,0.705],"대학교":[2,62.516,0.857],"학원":[2,63.523,0.696],"회사":[2,64.369,0.65],"사무실":[2,65.169,0.906],"공장":[2,66.224,0.744],"공항":[2,67.119,0.609],"역":[2,67.878,0.4],"터미널":[2,68.428,0.73],"항구":[2,69.308,0.719],"호텔":[2,70.177,0.761],"박물관":[2,71.088,0.924],"미술관":[2,72.162,0.97],"극장":[2,73.281,0.742],"체육관":[2,74.173,0.92],"수영장":[2,75.243,0.927],"운동장":[2,76.32,0.904],"음식":[2,77.374,0.619],"밥":[2,78.143,0.346],"빵":[2,78.639,0.532],"국수":[2,79.321,0.806],"라면":[2,80.277,0.719],"김치":[2,81.146,0.907],"고기":[2,82.203,0.68],"소고기":[2,83.033,0.873],"돼지고기":[2,84.056,0.946],"닭고기":[2,85.152,0.837],"생선":[2,86.139,0.844],"계란":[2,87.133,0.699],"우유":[2,87.982,0.679],"치즈":[2,88.811,0.725],"과일":[2,89.686,0.632],"사과":[2,90.468,0.707],"바나나":[2,91.325,0.668],"포도":[2,92.143,0.663],"딸기":[2,92.956,0.731],"수박":[2,93.837,0.618],"채소":[2,94.605,0.757],"감자":[2,95.512,0.721],"고구마":[2,96.382,0.771],"양파":[2,97.304,0.761],"마늘":[2,98.215,0.695],"고추":[2,99.06,0.819],"설탕":[2,100.03,0.818],"소금":[2,100.997,0.684],"간장":[2,101.832,0.77],"식초":[2,102.751,0.87],"기름":[2,103.771,0.597],"커피":[2,104.518,0.773],"차":[2,105.441,0.534],"주스":[2,106.126,0.795],"맥주":[2,107.07,0.792],"소주":[2,108.012,0.793],"과자":[2,108.955,0.689],"케이크":[2,109.794,0.823],"아이스크림":[2,110.767,0.978],"아침식사":[2,111.895,1.162],"점심":[2,113.207,0.765],"저녁식사":[2,114.122,1.12],"간식":[2,115.391,0.675],"식사":[2,116.216,0.782],"맛":[2,117.148,0.369],"향":[2,117.667,0.535],"재료":[2,118.352,0.679],"레시피":[2,119.181,0.978],"주방":[2,120.31,0.656],"냉장고":[2,121.116,0.953],"세탁기":[2,122.22,1.005],"텔레비전":[2,123.374,1.012],"컴퓨터":[2,124.537,0.927],"휴대폰":[2,125.614,0.937],"전화":[2,126.701,0.661],"시계":[2,127.513,0.753],"안경":[2,128.416,0.673],"가방":[2,129.239,0.641],"지갑":[2,130.03,0.559],"열쇠":[2,130.739,0.843],"우산":[2,131.732,0.775],"모자":[2,132.657,0.685],"옷":[2,133.492,0.373],"바지":[2,134.016,0.707],"치마":[2,134.873,0.657],"신발":[2,135.68,0.764],"양말":[2,136.593,0.749],"장갑":[2,137.492,0.631],"목도리":[2,138.274,0.856],"반지":[2,139.28,0.811],"목걸이":[2,140.241,0.813],"귀걸이":[2,141.204,0.806],"비누":[2,142.16,0.639],"수건":[2,142.949,0.744],"칫솔":[2,143.844,0.819],"치약":[2,144.812,0.556],"샴푸":[2,145.519,0.907],"거울":[2,146.576,0.631],"침대":[2,147.357,0.771],"의자":[2,148.278,0.683],"책상":[2,149.111,0.782],"소파":[2,150.044,0.762],"식탁":[2,150.956,0.713],"책":[2,151.819,0.391],"공책":[2,152.36,0.726],"연필":[2,153.236,0.84],"볼펜":[2,154.226,0.804],"종이":[2,155.18,0.703],"가위":[2,156.033,0.699],"칼":[2,156.882,0.564],"접시":[2,157.596,0.871],"컵":[2,158.617,0.407],"숟가락":[2,159.174,0.769],"젓가락":[2,160.093,0.746],"냄비":[2,160.989,0.752],"프라이팬":[2,161.892,1.024],"몸":[2,163.065,0.505],"머리":[2,163.72,0.683],"얼굴":[2,164.553,0.733],"눈썹":[2,165.436,0.723],"코":[2,166.309,0.611],"입":[2,167.07,0.392],"귀":[2,167.612,0.625],"목":[2,168.387,0.405],"어깨":[2,168.942,0.741],"팔":[2,169.832,0.567],"손":[2,170.549,0.679],"손가락":[2,171.378,0.79],"가슴":[2,172.318,0.685],"배":[2,173.153,0.585],"허리":[2,173.888,0.605],"다리근육":[2,174.643,0.78],"발":[2,175.574,0.552],"발가락":[2,176.276,0.756],"피부":[2,177.182,0.674],"피":[2,178.006,0.578],"심장":[2,178.734,0.83],"뇌":[2,179.714,0.645],"위":[2,180.509,0.625],"간":[2,181.284,0.628],"병":[2,182.062,0.505],"감기":[2,182.717,0.746],"열":[2,183.612,0.573],"기침":[2,184.335,0.761],"두통":[2,185.246,0.696],"복통":[2,186.092,0.719],"상처":[2,186.961,0.876],"약":[2,187.987,0.386],"주사":[2,188.524,0.673],"수술":[2,189.346,0.761],"치료":[2,190.258,0.685],"검사":[2,191.093,0.711],"진단":[2,191.954,0.862],"증상":[2,192.965,0.763],"회복":[2,193.878,0.59],"예방":[2,194.618,0.674],"다이어트":[2,195.443,0.961],"체중":[2,196.554,0.669],"키":[2,197.372,0.594],"근육":[2,198.116,0.519],"체력":[2,198.785,0.553],"스트레스":[2,199.488,0.989],"수면":[2,200.627,0.761],"꿈":[2,201.538,0.486],"교육":[2,202.174,0.532],"수업":[2,202.856,0.564],"강의":[2,203.571,0.676],"과목":[2,204.397,0.58],"시험":[2,205.127,0.671],"성적":[2,205.948,0.696],"점수":[2,206.794,0.801],"숙제":[2,207.744,0.881],"과제":[2,208.776,0.734],"발표자료":[2,209.66,0.983],"토론주제":[2,210.792,1.014],"질문":[2,211.957,0.816],"답변":[2,212.923,0.762],"의미":[2,213.835,0.699],"단어":[2,214.684,0.627],"문장":[2,215.461,0.78],"문법":[2,216.391,0.722],"발음":[2,217.262,0.583],"회화":[2,217.995,0.627],"독해":[2,218.772,0.775],"작문":[2,219.697,0.776],"듣기":[2,220.622,0.722],"말하기":[2,221.494,0.799],"읽기":[2,222.443,0.841],"쓰기":[2,223.434,0.724],"번역":[2,224.308,0.561],"통역":[2,225.019,0.555],"자격증":[2,225.724,0.89],"졸업증":[2,226.764,0.865],"장학금":[2,227.779,0.826],"등록금":[2,228.755,0.828],"교실":[2,229.733,0.742],"강당":[2,230.626,0.738],"연구실":[2,231.514,0.939],"실험실":[2,232.603,0.973],"실험":[2,233.726,0.679],"관찰":[2,234.555,0.864],"분석":[2,235.569,0.694],"통계":[2,236.413,0.727],"수치":[2,237.29,0.877],"비율":[2,238.316,0.673],"평균":[2,239.139,0.766],"합계":[2,240.055,0.765],"차이":[2,240.97,0.708],"공통점":[2,241.828,0.94],"장점":[2,242.917,0.777],"단점":[2,243.844,0.75],"효과":[2,244.744,0.768],"영향":[2,245.662,0.689],"원인":[2,246.501,0.751],"과정":[2,247.402,0.692],"단계":[2,248.244,0.754],"순서":[2,249.148,0.831],"방식":[2,250.13,0.638],"수단":[2,250.918,0.739],"목적":[2,251.807,0.677],"목표":[2,252.634,0.756],"성과":[2,253.54,0.768],"업적":[2,254.458,0.616],"평가":[2,255.224,0.738],"기준":[2,256.112,0.728],"조건":[2,256.991,0.696],"자격":[2,257.837,0.571],"요구":[2,258.558,0.673],"신청서":[2,259.381,1.058],"서류":[2,260.589,0.733],"계약":[2,261.471,0.57],"계약서":[2,262.192,0.901],"영수증":[2,263.243,0.871],"청구서":[2,264.264,0.906],"가격":[2,265.32,0.539],"비용":[2,266.009,0.584],"월급":[2,266.743,0.639],"연봉":[2,267.532,0.712],"보너스":[2,268.394,0.829],"세금":[2,269.373,0.698],"보험":[2,270.22,0.586],"대출":[2,270.956,0.759],"이자":[2,271.865,0.645],"저축":[2,272.66,0.642],"투자":[2,273.452,0.634],"주식":[2,274.236,0.61],"부동산":[2,274.997,0.967],"월세":[2,276.114,0.837],"계약금":[2,277.101,0.814],"잔금":[2,278.065,0.752],"세일":[2,278.967,0.712],"환불":[2,279.829,0.738],"교환":[2,280.718,0.742],"배송":[2,281.61,0.688],"택배":[2,282.448,0.808],"주문":[2,283.406,0.755],"결제":[2,284.311,0.868],"현금":[2,285.329,0.718],"카드":[2,286.197,0.621],"계좌":[2,286.968,0.704],"송금":[2,287.822,0.802],"출금":[2,288.774,0.746],"입금":[2,289.669,0.701],"잔액":[2,290.521,0.591],"수입":[2,291.262,0.593],"지출":[2,292.004,0.789],"예산":[2,292.943,0.779],"적자":[2,293.872,0.759],"흑자":[2,294.781,0.724],"이익":[2,295.655,0.48],"손해":[2,296.286,0.748],"매출":[2,297.183,0.781],"시장조사":[2,298.114,1.075],"소비자":[2,299.339,0.839],"생산자":[2,300.328,0.989],"경쟁사":[2,301.467,0.956],"브랜드":[2,302.574,0.765],"제품":[2,303.489,0.715],"상품":[2,304.354,0.77],"품질":[2,305.274,0.797],"디자인":[2,306.221,0.832],"기능":[2,307.203,0.64],"성능":[2,307.993,0.73],"기술":[2,308.873,0.727],"과학":[2,309.75,0.555],"의학":[2,310.455,0.559],"법률":[2,311.163,0.743],"정치":[2,312.056,0.898],"외교":[2,313.103,0.737],"군사":[2,313.99,0.731],"역사":[2,314.871,0.76],"지리":[2,315.781,0.663],"철학":[2,316.594,0.532],"심리학":[2,317.276,0.741],"문학":[2,318.167,0.571],"예술":[2,318.889,0.726],"종교":[2,319.764,0.752],"전통":[2,320.667,0.751],"관습":[2,321.567,0.685],"예절":[2,322.402,0.7],"축제행사":[2,323.252,1.061],"결혼식":[2,324.463,0.797],"장례식":[2,325.41,0.813],"생일":[2,326.373,0.661],"기념일":[2,327.183,0.756],"명절":[2,328.09,0.796],"설날":[2,329.036,0.735],"추석":[2,329.92,0.59],"자동차":[2,330.66,0.922],"버스":[2,331.733,0.724],"지하철":[2,332.607,0.875],"기차":[2,333.632,0.737],"비행기":[2,334.519,0.827],"자전거":[2,335.495,0.832],"오토바이":[2,336.478,0.898],"택시":[2,337.526,0.832],"트럭":[2,338.508,0.491],"도로":[2,339.149,0.628],"고속도로":[2,339.928,0.963],"교차로":[2,341.041,0.805],"신호등":[2,341.995,0.833],"횡단보도":[2,342.979,1.036],"인도":[2,344.165,0.736],"골목":[2,345.051,0.631],"주차":[2,345.832,0.762],"운전":[2,346.744,0.776],"운전면허":[2,347.67,0.943],"교통":[2,348.764,0.734],"교통사고":[2,349.647,1.08],"거리":[2,350.878,0.627],"방향":[2,351.654,0.657],"위치":[2,352.462,0.879],"장소":[2,353.49,0.799],"주소":[2,354.439,0.773],"지도":[2,355.361,0.678],"여행지":[2,356.189,0.881],"관광지":[2,357.22,1.031],"명소":[2,358.401,0.861],"예약번호":[2,359.412,0.939],"여권":[2,360.501,0.766],"비자":[2,361.417,0.657],"입국":[2,362.225,0.625],"출국":[2,363.0,0.669],"세관":[2,363.819,0.779],"짐":[2,364.748,0.546],"수하물":[2,365.444,0.824],"기내식":[2,366.418,0.748],"좌석":[2,367.316,0.669],"창가":[2,368.135,0.781],"통로":[2,369.067,0.673],"탑승":[2,369.89,0.737],"환승":[2,370.776,0.741],"노선":[2,371.668,0.737],"정류장":[2,372.555,0.84],"승강장":[2,373.544,0.967],"표":[2,374.662,0.678],"왕복":[2,375.489,0.678],"편도":[2,376.317,0.74],"출발시간":[2,377.206,1.102],"도착시간":[2,378.459,1.096],"지연":[2,379.705,0.691],"연착":[2,380.546,0.722],"취소수수료":[2,381.418,1.19],"지도앱":[2,382.758,0.695],"길찾기":[2,383.604,1.026],"목적지":[2,384.779,1.037],"출발지":[2,385.966,1.035],"경유지":[2,387.151,0.877],"동쪽":[2,388.178,0.688],"서쪽":[2,389.016,0.681],"남쪽":[2,389.847,0.717],"북쪽":[2,390.714,0.653],"가운데":[2,391.517,0.817],"주변":[2,392.485,0.705],"근처":[2,393.34,0.828],"건너편":[2,394.317,0.908],"옆":[2,395.376,0.397],"뒤":[2,395.923,0.604],"앞":[2,396.676,0.365],"위쪽":[2,397.191,0.638],"아래쪽":[2,397.979,0.767],"안쪽":[2,398.895,0.635],"바깥쪽":[2,399.68,0.834],"왼쪽":[2,400.664,0.677],"오른쪽":[2,401.491,0.802],"끝":[2,402.443,0.39],"모서리":[2,402.982,0.815],"출구":[2,403.948,0.795],"옥상":[2,404.893,0.732],"지하":[2,405.775,0.631],"지상":[2,406.556,0.728],"층":[2,407.434,0.555],"호실":[2,408.138,0.738],"건물외관":[2,409.026,1.025],"간판":[2,410.202,0.858],"광장":[2,411.209,0.78],"분수":[2,412.139,0.827],"벤치":[2,413.116,0.902],"가로등":[2,414.169,0.739],"쓰레기통":[2,415.058,0.982],"화장실":[2,416.19,0.935],"샤워실":[2,417.275,0.955],"욕실":[2,418.38,0.846],"거실":[2,419.376,0.765],"침실":[2,420.29,0.892],"베란다":[2,421.332,0.776],"마당":[2,422.258,0.674],"대문":[2,423.082,0.749],"담장":[2,423.981,0.789],"지붕":[2,424.92,0.644],"기둥":[2,425.715,0.637],"창고":[2,426.502,0.762],"차고":[2,427.413,0.685],"대화":[2,428.249,0.666],"이야기":[2,429.065,0.799],"소문":[2,430.014,0.786],"비밀":[2,430.95,0.672],"거짓말":[2,431.772,0.829],"진실":[2,432.751,0.828],"의심":[2,433.729,0.738],"신뢰":[2,434.617,0.823],"존중":[2,435.59,0.767],"배려":[2,436.507,0.668],"이해심":[2,437.325,0.822],"공감":[2,438.297,0.724],"위로":[2,439.171,0.657],"격려":[2,439.978,0.708],"칭찬":[2,440.837,0.9],"비판":[2,441.886,0.778],"충고":[2,442.815,0.756],"조언":[3,0.0,0.702],"제안":[3,0.852,0.704],"허락":[3,1.706,0.522],"거절":[3,2.379,0.703],"용서":[3,3.232,0.78],"감사":[3,4.162,0.733],"축하":[3,5.045,0.726],"인사":[3,5.921,0.733],"소개":[3,6.804,0.758],"연락":[3,7.712,0.584],"소식통":[3,8.447,0.918],"전화번호":[3,9.514,0.923],"이메일":[3,10.588,0.759],"문자":[3,11.496,0.79],"메시지":[3,12.436,0.91],"댓글":[3,13.496,0.748],"게시글":[3,14.395,0.858],"사진":[3,15.403,0.794],"영상":[3,16.346,0.779],"녹음":[3,17.275,0.669],"녹화":[3,18.094,0.734],"인터뷰":[3,18.979,0.834],"설문조사":[3,19.963,1.102],"여론":[3,21.214,0.71],"인기":[3,22.074,0.794],"유행":[3,23.018,0.624],"트렌드":[3,23.792,0.778],"스타일":[3,24.72,0.787],"이미지":[3,25.657,0.88],"분위기":[3,26.686,0.758],"인상":[3,27.595,0.732],"표정":[3,28.477,0.711],"목소리톤":[3,29.338,1.111],"말투":[3,30.599,0.831],"행동방식":[3,31.58,1.004],"생활방식":[3,32.734,1.046],"사고방식":[3,33.93,0.992],"가치관":[3,35.072,0.89],"세계관":[3,36.111,0.921],"인생":[3,37.182,0.751],"운명":[3,38.083,0.662],"행운":[3,38.895,0.689],"불운":[3,39.735,0.664],"기적":[3,40.549,0.59],"우연":[3,41.289,0.683],"필연":[3,42.122,0.669],"선택권":[3,42.941,1.016],"자유":[3,44.107,0.718],"평등":[3,44.974,0.741],"정의":[3,45.865,0.703],"권리":[3,46.719,0.751],"의무":[3,47.62,0.681],"책임":[3,48.451,0.657],"벌":[3,49.258,0.547],"상":[3,49.955,0.586],"경쟁":[3,50.691,0.747],"협력":[3,51.588,0.63],"갈등":[3,52.368,0.752],"분쟁":[3,53.271,0.767],"전쟁":[3,54.188,0.775],"평화":[3,55.113,0.666],"폭력":[3,55.929,0.613],"범죄":[3,56.692,0.798],"사고":[3,57.64,0.737],"재해":[3,58.527,0.683],"지진":[3,59.36,0.775],"홍수":[3,60.285,0.787],"가뭄":[3,61.222,0.652],"태풍":[3,62.024,0.705],"폭우":[3,62.879,0.729],"폭설":[3,63.758,0.787],"미세먼지":[3,64.695,1.079],"황사":[3,65.925,0.739],"기후":[3,66.813,0.661],"지구온난화":[3,67.625,1.111],"탄소배출":[3,68.886,1.108],"재활용품":[3,70.144,1.071],"일회용품":[3,71.365,1.001],"환경보호":[3,72.516,0.991],"동물보호":[3,73.656,0.973],"멸종위기":[3,74.779,1.07],"생태계":[3,75.999,0.939],"자원":[3,77.088,0.691],"식량":[3,77.929,0.755],"인구":[3,78.834,0.725],"고령화":[3,79.709,0.795],"저출산":[3,80.653,1.053],"실업":[3,81.856,0.579],"빈곤":[3,82.585,0.763],"복지":[3,83.498,0.815],"의료":[3,84.463,0.707],"교육비":[3,85.32,0.92],"주거비":[3,86.39,0.832],"물가":[3,87.372,0.786],"임대료":[3,88.307,0.849],"소득":[3,89.306,0.607],"지출액":[3,90.063,0.76],"확인되다":[3,90.972,0.945],"발견하다":[3,92.067,0.916],"발명하다":[3,93.133,0.905],"창조하다":[3,94.188,0.911],"제작하다":[3,95.249,0.948],"건설하다":[3,96.346,0.922],"설계하다":[3,97.418,0.949],"운영하다":[3,98.517,0.861],"관리하다":[3,99.528,0.875],"감독하다":[3,100.552,0.972],"지도하다":[3,101.674,0.864],"훈련하다":[3,102.688,0.881],"교육하다":[3,103.719,0.92],"양성하다":[3,104.789,0.946],"후원하다":[3,105.885,0.844],"기부하다":[3,106.879,0.87],"봉사하다":[3,107.899,0.906],"참여하다":[3,108.955,0.861],"탈퇴하다":[3,109.966,0.911],"등록하다":[3,111.027,0.926],"신청되다":[3,112.103,1.102],"승인하다":[3,113.355,0.88],"허가하다":[3,114.385,0.846],"규제하다":[3,115.381,0.854],"통제하다":[3,116.385,0.901],"제한하다":[3,117.436,0.874],"확대하다":[3,118.46,0.913],"축소하다":[3,119.523,0.936],"강화하다":[3,120.609,0.865],"약화하다":[3,121.624,0.921],"개선하다":[3,122.696,0.892],"개혁하다":[3,123.738,0.913],"변화하다":[3,124.801,0.861],"변하다":[3,125.811,0.722],"바뀌다":[3,126.683,0.769],"유지되다":[3,127.602,0.917],"보존하다":[3,128.67,0.889],"보호하다":[3,129.709,0.841],"위반하다":[3,130.7,0.892],"준수하다":[3,131.742,0.948],"실천하다":[3,132.84,1.016],"실행하다":[3,134.006,0.897],"수행하다":[3,135.053,0.904],"완료하다":[3,136.107,0.903],"마무리하다":[3,137.16,0.961],"종료하다":[3,138.271,0.905],"시작되다":[3,139.325,1.007],"진행하다":[3,140.483,0.88],"진행되다":[3,141.513,0.977],"중단하다":[3,142.64,0.957],"연기하다":[3,143.747,0.894],"앞당기다":[3,144.791,0.941],"미루다":[3,145.883,0.735],"서두르다":[3,146.768,0.909],"늦추다":[3,147.827,0.813],"맞추다":[3,148.79,0.78],"조정하다":[3,149.72,0.906],"균형을 잡다":[3,150.775,1.219],"집중하다":[3,152.144,0.961],"몰두하다":[3,153.255,0.928],"관심 갖다":[3,154.332,1.192],"주목하다":[3,155.674,0.932],"관찰하다":[3,156.757,0.967],"주시하다":[3,157.874,0.886],"검토하다":[3,158.909,0.918],"평가하다":[3,159.977,0.904],"판단하다":[3,161.031,0.923],"추측하다":[3,162.104,0.955],"짐작하다":[3,163.209,1.013],"예측하다":[3,164.372,0.945],"전망하다":[3,165.467,0.931],"기대되다":[3,166.548,0.906],"우려하다":[3,167.603,0.831],"염려하다":[3,168.584,0.895],"안심하다":[3,169.629,0.938],"실망시키다":[3,170.716,1.188],"만족시키다":[3,172.054,1.162],"감동하다":[3,173.366,0.931],"감탄하다":[3,174.448,0.965],"부러워하다":[3,175.562,0.934],"질투하다":[3,176.646,0.94],"자랑하다":[3,177.736,0.871],"겸손하다":[3,178.758,0.938],"인정받다":[3,179.845,1.041],"존중하다":[3,181.037,0.939],"무시하다":[3,182.126,0.875],"차별하다":[3,183.15,0.887],"평등하다":[3,184.187,0.945],"공정하다":[3,185.282,0.925],"불공정하다":[3,186.357,1.123],"합리적이다":[3,187.63,1.035],"비합리적이다":[3,188.816,1.189],"효율적이다":[3,190.155,1.103],"비효율적이다":[3,191.408,1.265],"체계적이다":[3,192.823,1.047],"구체적이다":[3,194.02,1.057],"추상적이다":[3,195.227,1.091],"객관적이다":[3,196.469,1.123],"주관적이다":[3,197.742,1.096],"긍정적이다":[3,198.988,1.119],"부정적이다":[3,200.257,1.05],"적극적이다":[3,201.457,1.119],"소극적이다":[3,202.726,1.114],"자발적이다":[3,203.99,1.087],"강제적이다":[3,205.227,1.08],"일시적이다":[3,206.456,1.083],"영구적이다":[3,207.689,1.057],"장기적이다":[3,208.896,1.073],"단기적이다":[3,210.119,1.064],"전반적이다":[3,211.333,1.109],"부분적이다":[3,212.591,1.035],"개별적이다":[3,213.777,1.083],"공통적이다":[3,215.01,1.121],"독특하다":[3,216.281,0.948],"특수하다":[3,217.379,0.867],"일반적이다":[3,218.395,1.084],"보편적이다":[3,219.629,1.105],"대표적이다":[3,220.885,1.047],"전형적이다":[3,222.082,1.086],"이상적이다":[3,223.317,1.07],"현실적이다":[3,224.537,1.143],"실용적이다":[3,225.83,1.14],"경제적이다":[3,227.12,1.084],"사회적이다":[3,228.354,1.047],"문화적이다":[3,229.552,1.039],"역사적이다":[3,230.74,1.085],"과학적이다":[3,231.975,1.044],"기술적이다":[3,233.169,1.065],"정신적이다":[3,234.383,1.144],"육체적이다":[3,235.678,1.101],"심리적이다":[3,236.929,1.089],"감정적이다":[3,238.168,1.124],"논리적이다":[3,239.442,1.063],"수학적이다":[3,240.655,1.09],"현상":[3,241.895,0.793],"경향":[3,242.839,0.688],"추세":[3,243.677,0.75],"흐름":[3,244.577,0.595],"변화량":[3,245.321,0.772],"증가율":[3,246.244,0.843],"감소율":[3,247.237,0.856],"성장률":[3,248.243,0.954],"실업률":[3,249.346,0.858],"물가상승":[3,250.354,1.117],"인플레이션":[3,251.621,1.164],"경기":[3,252.936,0.77],"경기침체":[3,253.855,1.236],"호황":[3,255.241,0.722],"불황":[3,256.113,0.596],"수요":[3,256.859,0.722],"공급":[3,257.732,0.646],"생산량":[3,258.528,0.957],"소비량":[3,259.635,0.832],"수출":[3,260.616,0.824],"수입품":[3,261.591,0.877],"무역":[3,262.618,0.562],"관세":[3,263.33,0.815],"환율":[3,264.295,0.657],"주가":[3,265.101,0.72],"부동산가격":[3,265.971,1.131],"임금":[3,267.253,0.69],"근로시간":[3,268.093,0.993],"근로자":[3,269.236,0.792],"고용":[3,270.178,0.627],"해고":[3,270.955,0.67],"퇴직":[3,271.775,0.596],"연금":[3,272.521,0.722],"복지제도":[3,273.393,1.004],"의료보험":[3,274.548,0.935],"국민연금":[3,275.633,1.053],"세금제도":[3,276.836,1.051],"예산안":[3,278.037,0.87],"정책":[3,279.057,0.746],"제도":[3,279.952,0.69],"법안":[3,280.792,0.681],"선거":[3,281.623,0.795],"후보":[3,282.568,0.662],"정당":[3,283.381,0.77],"대통령":[3,284.301,0.8],"국회의원":[3,285.251,0.972],"장관":[3,286.373,0.795],"시장님":[3,287.318,0.845],"법원":[3,288.313,0.71],"재판":[3,289.173,0.828],"판결":[3,290.151,0.726],"소송":[3,291.027,0.747],"계약조건":[3,291.924,1.047],"위약금":[3,293.121,0.826],"손해배상":[3,294.097,1.033],"저작권":[3,295.28,0.927],"특허":[3,296.357,0.736],"상표":[3,297.243,0.848],"개인정보":[3,298.241,1.02],"보안":[3,299.411,0.655],"해킹":[3,300.216,0.685],"바이러스":[3,301.051,0.944],"백신":[3,302.145,0.831],"감염":[3,303.126,0.618],"전염병":[3,303.894,0.839],"유행병":[3,304.883,0.86],"격리":[3,305.893,0.718],"마스크":[3,306.762,0.879],"손소독제":[3,307.79,1.222],"체온":[3,309.162,0.74],"혈압":[3,310.052,0.536],"혈당":[3,310.738,0.782],"콜레스테롤":[3,311.67,1.143],"영양":[3,312.963,0.673],"영양소":[3,313.785,0.959],"단백질":[3,314.894,0.926],"탄수화물":[3,315.971,0.987],"지방":[3,317.108,0.668],"비타민":[3,317.926,0.861],"칼로리":[3,318.937,0.761],"식습관":[3,319.848,1.083],"운동습관":[3,321.08,1.228],"수면시간":[3,322.458,1.101],"휴식시간":[3,323.709,1.071],"여가시간":[3,324.93,0.994],"취미생활":[3,326.074,1.019],"문화생활":[3,327.244,1.012],"소비생활":[3,328.406,1.022],"직장생활":[3,329.577,1.105],"학교생활":[3,330.832,0.972],"가정생활":[3,331.954,1.028],"결혼생활":[3,333.133,0.983],"독신생활":[3,334.266,1.085],"은퇴생활":[3,335.501,1.01],"노후":[3,336.661,0.729],"노후대책":[3,337.54,0.998],"자녀교육":[3,338.689,0.853],"육아":[3,339.692,0.656],"출산":[3,340.498,0.86],"임신":[3,341.508,0.851],"결혼":[3,342.509,0.679],"이혼":[3,343.338,0.702],"연애":[3,344.19,0.664],"데이트":[3,345.004,0.845],"소개팅장소":[3,345.999,1.376],"가족관계":[3,347.525,1.073],"인간관계":[3,348.748,1.107],"사회관계":[3,350.005,1.07],"대인관계":[3,351.225,1.054],"갈등해결":[3,352.429,0.972],"의사소통":[3,353.551,1.05],"대화법":[3,354.752,0.812],"경청":[3,355.714,0.77],"설득":[3,356.634,0.701],"협상":[3,357.485,0.784],"합의":[3,358.419,0.667],"타협":[3,359.236,0.528],"양보":[3,359.914,0.744],"고집":[3,360.808,0.589],"아집":[3,361.546,0.523],"편견":[3,362.219,0.754],"고정관념":[3,363.124,1.009],"선입견":[3,364.283,0.966],"오해":[3,365.399,0.716],"착각":[3,366.265,0.642],"실수":[3,367.057,0.898],"오류":[3,368.104,0.664],"실패경험":[3,368.919,1.047],"성공경험":[3,370.115,1.028],"도전":[3,371.293,0.71],"모험":[3,372.153,0.612],"위기":[3,372.915,0.736],"기회비용":[3,373.801,0.894],"풍경":[3,374.845,0.699],"경치":[3,375.694,0.893],"일출":[3,376.737,0.788],"일몰":[3,377.675,0.71],"새벽":[3,378.535,0.614],"아침":[3,379.299,0.707],"오전":[3,380.156,0.706],"정오":[3,381.012,0.694],"오후":[3,381.856,0.674],"저녁":[3,382.68,0.572],"밤":[3,383.401,0.534],"자정":[3,384.086,0.659],"하루":[3,384.895,0.6],"이틀":[3,385.645,0.729],"사흘":[3,386.524,0.721],"일주일":[3,387.395,0.807],"한 달":[3,388.351,0.743],"일 년":[3,389.244,0.703],"지난주":[3,390.098,0.892],"이번 주":[3,391.14,0.886],"다음 주":[3,392.175,0.854],"작년":[3,393.179,0.738],"올해":[3,394.067,0.63],"내년":[3,394.847,0.711],"어제":[3,395.708,0.729],"오늘":[3,396.587,0.684],"내일":[3,397.421,0.676],"모레":[3,398.247,0.694],"그저께":[3,399.09,0.856],"최근":[3,400.096,0.761],"요즘":[3,401.007,0.712],"과거":[3,401.869,0.694],"현재":[3,402.714,0.76],"미래":[3,403.623,0.676],"시대":[3,404.45,0.712],"세기":[3,405.312,0.743],"연대":[3,406.205,0.759],"초기":[3,407.114,0.679],"중기":[3,407.943,0.766],"후기":[3,408.858,0.644],"말기":[3,409.652,0.769],"시작점":[3,410.571,0.91],"종착점":[3,411.631,0.991],"중간지점":[3,412.772,1.039],"분기점":[3,413.961,0.864],"전환점":[3,414.975,0.889],"계기":[3,416.014,0.692],"동기":[3,416.856,0.733],"목적지향":[3,417.739,1.022],"과정중심":[3,418.911,1.101],"결과중심":[3,420.163,1.071],"효율성":[3,421.384,0.921],"생산성":[3,422.455,1.016],"경쟁력":[3,423.621,0.856],"영향력":[3,424.627,0.775],"설득력":[3,425.552,0.842],"집중력":[3,426.544,0.859],"기억력":[3,427.553,0.726],"상상력":[3,428.43,0.869],"창의력":[3,429.448,0.696],"판단력":[3,430.294,0.803],"이해력":[3,431.247,0.67],"표현력":[3,432.067,0.747],"적응력":[3,432.964,0.755],"실천력":[3,433.869,0.909],"추진력":[3,434.928,0.774],"리더십":[3,435.852,0.776],"팔로워십":[3,436.778,0.928],"협동심":[3,437.856,0.97],"책임의식":[3,438.975,0.92],"주인의식":[3,440.045,0.89],"공동체의식":[3,441.085,1.149],"시민의식":[3,442.384,0.955],"환경의식":[3,443.49,0.934],"안전의식":[3,444.574,0.899],"위기관리":[3,445.623,1.038],"위험관리":[3,446.811,1.008],"시간관리":[3,447.968,1.051],"건강관리":[3,449.169,1.084],"자산관리":[3,450.403,1.065],"인력관리":[3,451.618,1.047],"품질관리":[3,452.815,1.058],"고객관리":[3,454.023,1.025],"일정관리":[3,455.198,1.071],"목표관리":[3,456.419,1.036],"성과관리":[3,457.604,1.098],"조직문화":[3,458.852,0.963],"기업문화":[3,459.965,0.958],"학교문화":[3,461.073,0.907],"가정문화":[3,462.13,0.941],"음식문화":[3,463.221,0.974],"소비문화":[3,464.345,0.949],"대중문화":[3,465.445,0.964],"전통문화":[3,466.558,1.02],"현대문화":[3,467.729,0.963],"지역문화":[3,468.842,0.937],"세계문화":[3,469.929,0.95],"언어문화":[3,471.029,0.894],"운동선수":[3,472.073,1.151],"축구":[3,473.374,0.766],"야구":[3,474.29,0.684],"농구":[3,475.124,0.725],"배구":[3,475.998,0.647],"테니스":[3,476.795,0.852],"골프":[3,477.797,0.819],"수영":[3,478.766,0.639],"등산":[3,479.555,0.818],"캠핑":[3,480.524,0.76],"낚시":[3,481.433,0.869],"스키":[3,482.452,0.816],"스케이트":[3,483.418,1.014],"자전거타기":[3,484.582,1.152],"달리기":[3,485.883,0.829],"걷기운동":[3,486.863,0.93],"요가":[3,487.943,0.656],"명상":[3,488.749,0.812],"스트레칭":[3,489.711,1.035],"근력운동":[3,490.896,0.973],"유산소운동":[3,492.019,1.173],"경기장":[3,493.342,0.87],"관중":[3,494.362,0.742],"응원":[3,495.254,0.696],"우승":[3,496.1,0.656],"준우승":[3,496.906,0.793],"메달":[3,497.849,0.696],"기록":[3,498.695,0.541],"신기록":[3,499.386,0.772],"훈련장":[3,500.308,0.887],"코치":[3,501.345,0.807],"심판":[3,502.302,0.891],"선수단":[3,503.343,0.94],"대표팀":[3,504.434,0.849],"월드컵":[3,505.432,0.844],"올림픽":[3,506.426,0.854],"영화감독":[3,507.43,0.924],"영화배우":[3,508.504,0.887],"드라마":[4,0.0,0.673],"예능":[4,0.823,0.629],"다큐멘터리":[4,1.602,1.094],"애니메이션":[4,2.846,1.074],"만화":[4,4.07,0.639],"소설":[4,4.859,0.746],"시":[4,5.754,0.668],"수필":[4,6.573,0.828],"동화":[4,7.551,0.647],"전설":[4,8.348,0.769],"신화":[4,9.267,0.682],"연극":[4,10.1,0.636],"뮤지컬":[4,10.886,0.878],"오페라":[4,11.914,0.754],"발레":[4,12.818,0.67],"클래식음악":[4,13.638,1.041],"재즈":[4,14.829,0.713],"록음악":[4,15.692,0.732],"힙합":[4,16.574,0.595],"아이돌":[4,17.319,0.768],"팬":[4,18.237,0.646],"콘서트":[4,19.033,0.913],"음반":[4,20.096,0.729],"악기":[4,20.975,0.739],"피아노":[4,21.864,0.707],"기타":[4,22.721,0.706],"바이올린":[4,23.577,0.898],"드럼":[4,24.625,0.553],"그림":[4,25.328,0.632],"조각":[4,26.11,0.556],"사진작가":[4,26.816,1.1],"디자이너":[4,28.066,0.868],"건축가":[4,29.084,0.894],"건축물":[4,30.128,0.886],"인테리어":[4,31.164,0.92],"조명":[4,32.233,0.636],"장식품":[4,33.02,0.941],"선물":[4,34.11,0.766],"포장":[4,35.026,0.693],"온라인쇼핑":[4,35.869,1.241],"배송비":[4,37.26,0.891],"반품":[4,38.301,0.731],"환전":[4,39.182,0.824],"수수료":[4,40.156,0.876],"포인트":[4,41.182,0.902],"쿠폰":[4,42.234,0.812],"멤버십":[4,43.196,0.8],"회원권":[4,44.146,0.936],"이용권":[4,45.232,0.948],"입장권":[4,46.331,1.007],"관람료":[4,47.488,0.869],"주차비":[4,48.507,0.909],"통행료":[4,49.566,0.811],"기름값":[4,50.527,0.795],"전기요금":[4,51.472,0.955],"수도요금":[4,52.577,0.949],"가스요금":[4,53.676,0.938],"통신비":[4,54.764,0.928],"인터넷":[4,55.842,0.783],"와이파이":[4,56.775,0.952],"스마트폰":[4,57.877,1.086],"노트북":[4,59.114,0.757],"태블릿":[4,60.021,0.684],"이어폰":[4,60.855,0.897],"충전기":[4,61.902,0.95],"배터리":[4,63.003,0.764],"화면":[4,63.916,0.701],"키보드":[4,64.767,0.805],"마우스":[4,65.722,0.847],"프린터":[4,66.719,0.878],"소프트웨어":[4,67.747,1.042],"하드웨어":[4,68.938,0.769],"데이터":[4,69.858,0.841],"파일":[4,70.849,0.629],"폴더":[4,71.628,0.749],"비밀번호":[4,72.527,0.939],"아이디":[4,73.616,0.791],"로그인":[4,74.557,0.818],"로그아웃":[4,75.525,0.823],"회원가입":[4,76.498,0.838],"인공지능":[4,77.486,0.973],"자동화":[4,78.609,0.784],"로봇":[4,79.543,0.625],"드론":[4,80.318,0.647],"가상현실":[4,81.114,1.117],"증강현실":[4,82.381,1.137],"빅데이터":[4,83.668,1.029],"클라우드":[4,84.847,0.863],"플랫폼":[4,85.86,0.855],"애플리케이션":[4,86.865,1.353],"업데이트":[4,88.368,1.002],"버전":[4,89.519,0.68],"오류수정":[4,90.349,0.954],"사용자":[4,91.453,0.899],"개발자":[4,92.502,0.878],"프로그래머":[4,93.531,0.988],"코딩":[4,94.668,0.652],"알고리즘":[4,95.47,0.954],"네트워크":[4,96.575,1.029],"서버":[4,97.753,0.725],"데이터베이스":[4,98.629,1.272],"검색엔진":[4,100.051,1.145],"웹사이트":[4,101.346,1.1],"홈페이지":[4,102.596,1.045],"블로그":[4,103.79,0.744],"소셜미디어":[4,104.684,1.11],"유튜브채널":[4,105.944,1.178],"구독자":[4,107.272,0.917],"조회수":[4,108.338,0.942],"좋아요":[4,109.431,0.781],"공유":[4,110.361,0.677],"팔로워":[4,111.189,0.834],"인플루언서":[4,112.173,1.182],"광고비":[4,113.505,0.869],"마케팅":[4,114.525,0.852],"홍보":[4,115.527,0.696],"브랜드이미지":[4,116.372,1.203],"고객만족":[4,117.725,0.987],"고객서비스":[4,118.862,1.218],"상담":[4,120.23,0.806],"문의":[4,121.185,0.695],"답변시간":[4,122.03,1.115],"영업시간":[4,123.295,1.026],"휴무일":[4,124.471,0.794],"개점":[4,125.415,0.68],"폐점":[4,126.245,0.697],"창업":[4,127.092,0.575],"사업":[4,127.817,0.562],"사업계획":[4,128.529,0.921],"자금":[4,129.6,0.664],"자본":[4,130.414,0.747],"매출액":[4,131.31,0.756],"영업이익":[4,132.217,0.775],"순이익":[4,133.142,0.707],"비용절감":[4,133.999,1.027],"인건비":[4,135.176,0.903],"재료비":[4,136.229,0.825],"운송비":[4,137.204,0.903],"보관비":[4,138.257,0.874],"설비":[4,139.281,0.82],"기계":[4,140.252,0.685],"도구":[4,141.087,0.65],"장비":[4,141.887,0.755],"원료":[4,142.792,0.751],"부품":[4,143.693,0.69],"완제품":[4,144.533,0.913],"재고":[4,145.596,0.728],"창고관리":[4,146.474,1.062],"물류":[4,147.686,0.721],"유통":[4,148.557,0.708],"도매":[4,149.414,0.669],"소매":[4,150.234,0.754],"수출입":[4,151.138,0.773],"해외시장":[4,152.061,1.002],"국내시장":[4,153.213,1.028],"시장규모":[4,154.391,1.03],"점유율":[4,155.57,0.778],"성장가능성":[4,156.499,1.302],"투자자":[4,157.95,0.793],"주주":[4,158.893,0.75],"이사회":[4,159.793,0.843],"대표이사":[4,160.787,0.983],"임원":[4,161.919,0.726],"부장":[4,162.795,0.678],"과장":[4,163.623,0.7],"대리":[4,164.473,0.651],"사원":[4,165.274,0.719],"인턴":[4,166.144,0.805],"정규직":[4,167.098,0.789],"계약직":[4,168.038,0.771],"아르바이트":[4,168.959,1.074],"근무조건":[4,170.183,1.042],"근무환경":[4,171.375,0.974],"복지혜택":[4,172.499,0.993],"승진":[4,173.642,0.849],"인사평가":[4,174.641,1.137],"교육훈련":[4,175.928,1.038],"업무":[4,177.115,0.705],"업무량":[4,177.971,0.791],"마감일":[4,178.912,0.804],"제출기한":[4,179.867,1.045],"회의실":[4,181.062,0.892],"회의자료":[4,182.104,0.957],"회의록":[4,183.21,0.688],"보고서":[4,184.048,0.828],"기획서":[4,185.026,0.881],"제안서":[4,186.057,0.88],"견적서":[4,187.087,0.979],"발주서":[4,188.216,0.9],"납품":[4,189.266,0.741],"검수":[4,190.156,0.804],"가져오다":[4,191.111,0.891],"가져가다":[4,192.151,0.888],"데려오다":[4,193.189,0.88],"데려가다":[4,194.22,0.879],"보내주다":[4,195.248,0.858],"건네주다":[4,196.256,0.919],"돌려주다":[4,197.326,0.899],"돌려받다":[4,198.375,0.985],"빌려오다":[4,199.509,0.908],"빌려가다":[4,200.567,0.914],"사오다":[4,201.631,0.79],"사주다":[4,202.572,0.786],"만들어주다":[4,203.507,1.033],"도와드리다":[4,204.691,0.979],"알려주다":[4,205.82,0.883],"보여주다":[4,206.853,0.847],"들려주다":[4,207.85,0.898],"읽어보다":[4,208.898,0.918],"먹어보다":[4,209.966,0.908],"입어보다":[4,211.024,0.892],"써보다":[4,212.066,0.805],"가보다":[4,213.021,0.75],"해보다":[4,213.92,0.744],"생각해보다":[4,214.814,1.161],"기다려보다":[4,216.126,1.019],"참아보다":[4,217.295,0.915],"견디다":[4,218.361,0.778],"참다":[4,219.289,0.748],"이기고 지다":[4,220.187,1.075],"앞서다":[4,221.412,0.788],"뒤처지다":[4,222.35,0.93],"따라가다":[4,223.431,0.824],"따라오다":[4,224.404,0.826],"쫓아가다":[4,225.38,0.958],"숨다":[4,226.489,0.795],"숨기다":[4,227.434,0.857],"드러나다":[4,228.44,0.829],"나타나다":[4,229.42,0.936],"사라지다":[4,230.506,0.915],"남다":[4,231.571,0.747],"버려지다":[4,232.468,0.841],"잃다":[4,233.459,0.736],"잃어버리다":[4,234.344,0.95],"얻다":[4,235.444,0.671],"얻어내다":[4,236.265,0.865],"빼앗다":[4,237.28,0.791],"빼앗기다":[4,238.222,0.865],"차지하다":[4,239.237,0.86],"포함시키다":[4,240.247,1.13],"제외되다":[4,241.527,0.927],"속하다":[4,242.604,0.83],"해당하다":[4,243.584,0.852],"관련되다":[4,244.586,1.012],"관계없다":[4,245.748,1.001],"영향을 주다":[4,246.899,1.09],"영향을 받다":[4,248.139,1.183],"도움이 되다":[4,249.473,1.054],"문제가 되다":[4,250.677,1.167],"필요해지다":[4,251.994,0.975],"가능해지다":[4,253.119,1.018],"어려워지다":[4,254.287,0.983],"쉬워지다":[4,255.42,0.971],"좋아지다":[4,256.541,0.863],"나빠지다":[4,257.555,0.937],"커지다":[4,258.642,0.731],"작아지다":[4,259.523,0.917],"많아지다":[4,260.59,0.896],"적어지다":[4,261.636,0.869],"빨라지다":[4,262.656,0.909],"느려지다":[4,263.715,0.881],"가까워지다":[4,264.745,1.051],"멀어지다":[4,265.947,0.904],"익숙해지다":[4,267.001,1.104],"편해지다":[4,268.255,0.913],"불편해지다":[4,269.318,1.114],"단순해지다":[4,270.582,1.096],"확실해지다":[4,271.827,1.076],"분명해지다":[4,273.054,1.051],"건강해지다":[4,274.255,1.072],"약해지다":[4,275.477,0.948],"강해지다":[4,276.575,0.892],"유명해지다":[4,277.617,1.038],"인기 많아지다":[4,278.805,1.345],"비싸지다":[4,280.299,0.936],"싸지다":[4,281.385,0.778],"풍부해지다":[4,282.313,1.081],"부족해지다":[4,283.544,1.059],"충분해지다":[4,284.752,1.121],"적당해지다":[4,286.023,1.081],"정확해지다":[4,287.255,1.108],"안전해지다":[4,288.512,1.048],"위험해지다":[4,289.71,1.016],"조용해지다":[4,290.876,1.046],"시끄러워지다":[4,292.072,1.246],"바빠지다":[4,293.468,0.908],"한가해지다":[4,294.526,1.024],"재미있어지다":[4,295.701,1.206],"즐거워지다":[4,297.057,1.097],"행복해지다":[4,298.304,1.115],"슬퍼지다":[4,299.569,0.997],"기뻐지다":[4,300.716,0.935],"무서워지다":[4,301.8,1.033],"피곤해지다":[4,302.983,1.045],"배고프다":[4,304.178,0.927],"배부르다":[4,305.256,0.857],"목마르다":[4,306.263,0.909],"졸리다":[4,307.322,0.76],"아프기 시작하다":[4,308.232,1.521],"괜찮아지다":[4,309.903,1.126],"이상해지다":[4,311.179,1.026],"신기해하다":[4,312.356,1.065],"대단해하다":[4,313.571,0.996],"자랑스러워하다":[4,314.717,1.294],"부끄러워하다":[4,316.16,1.128],"미안해하다":[4,317.439,0.962],"고마워하다":[4,318.55,0.979],"다행으로 여기다":[4,319.679,1.368],"안타까워하다":[4,321.197,1.184],"섭섭해하다":[4,322.532,1.156],"답답해하다":[4,323.837,1.092],"궁금해하다":[4,325.079,1.035],"기대감":[4,326.264,0.786],"불안감":[4,327.2,0.782],"긴장감":[4,328.132,0.931],"안도감":[4,329.213,0.79],"만족감":[4,330.154,0.909],"성취감":[4,331.213,0.962],"자신감 넘치다":[4,332.325,1.426],"용기 내다":[4,333.901,1.1],"마음먹다":[4,335.151,0.983],"결심하다":[4,336.284,0.968],"각오하다":[4,337.402,0.86],"포기하지 않다":[4,338.411,1.303],"끝까지 하다":[4,339.864,1.085],"최선을 다하다":[4,341.099,1.304],"노력해보다":[4,342.553,1.09],"힘쓰다":[4,343.793,0.827],"애쓰다":[4,344.77,0.744],"수고하다":[4,345.664,0.909],"고생하다":[4,346.723,0.895],"편하게 쉬다":[4,347.769,1.197],"푹 쉬다":[4,349.116,1.0],"잠을 자다":[4,350.266,1.019],"잠들다":[4,351.435,0.856],"잠에서 깨다":[4,352.441,1.199],"일찍 자다":[4,353.79,1.107],"늦게 자다":[4,355.047,1.11],"밤새우다":[4,356.308,0.933],"낮잠 자다":[4,357.391,1.13],"꿈을 꾸다":[4,358.671,1.079],"악몽":[4,359.9,0.686],"계절감":[4,360.737,0.85],"온도차":[4,361.737,0.922],"습도":[4,362.809,0.819],"강수량":[4,363.778,0.838],"적설량":[4,364.767,0.873],"풍속":[4,365.79,0.724],"파도":[4,366.664,0.695],"조류":[4,367.509,0.67],"해안":[4,368.329,0.644],"해변":[4,369.123,0.668],"모래사장":[4,369.941,1.003],"바위":[4,371.093,0.649],"절벽":[4,371.892,0.622],"동굴":[4,372.664,0.734],"폭포":[4,373.548,0.824],"계곡":[4,374.523,0.606],"평야":[4,375.279,0.691],"고원":[4,376.12,0.733],"사막":[4,377.003,0.627],"초원":[4,377.78,0.685],"습지":[4,378.614,0.876],"논":[4,379.64,0.607],"밭":[4,380.397,0.349],"농장":[4,380.896,0.794],"목장":[4,381.84,0.775],"어촌":[4,382.766,0.775],"산촌":[4,383.69,0.907],"농촌":[4,384.748,0.862],"도시화":[4,385.76,0.792],"인구밀도":[4,386.701,1.1],"교통량":[4,387.951,0.862],"혼잡":[4,388.963,0.621],"정체":[4,389.734,0.881],"우회로":[4,390.765,0.769],"지름길":[4,391.684,0.888],"산책로":[4,392.722,0.926],"등산로":[4,393.798,0.874],"자전거도로":[4,394.821,1.078],"보행자":[4,396.049,0.829],"운전자":[4,397.029,0.912],"승객":[4,398.09,0.709],"승무원":[4,398.95,0.873],"안내원":[4,399.973,0.798],"안내방송":[4,400.921,1.029],"안내문":[4,402.101,0.839],"게시판":[4,403.09,0.935],"현수막":[4,404.175,0.818],"포스터":[4,405.143,0.896],"전단지":[4,406.189,0.964],"명함":[4,407.304,0.67],"신분증":[4,408.124,1.003],"운전면허증":[4,409.277,1.202],"여권사진":[4,410.629,1.163],"증명사진":[4,411.942,1.18],"졸업사진":[4,413.272,1.1],"가족사진":[4,414.522,1.093],"기념사진":[4,415.764,1.094],"단체사진":[4,417.008,1.096],"셀카":[4,418.254,0.854],"동영상":[4,419.258,0.869],"라이브방송":[4,420.278,1.153],"재방송":[4,421.58,0.881],"본방송":[4,422.611,0.908],"시청률":[4,423.669,0.923],"청취율":[4,424.742,0.896],"구독률":[4,425.788,0.863],"이용률":[4,426.801,0.85],"참여율":[4,427.801,0.806],"응답률":[4,428.757,0.899],"만족도":[4,429.806,0.962],"신뢰도":[4,430.918,0.903],"인지도":[4,431.971,0.85],"선호도":[4,432.971,0.841],"중요도":[4,433.962,0.84],"난이도":[4,434.953,0.806],"위험도":[4,435.909,0.848],"안전도":[4,436.906,0.868],"완성도":[4,437.924,0.932],"정확도":[4,439.006,0.95],"집중도":[4,440.106,0.971],"피로도":[4,441.228,0.774],"스트레스지수":[4,442.151,1.317],"행복지수":[4,443.618,1.102],"물가지수":[4,444.87,1.169],"소비자물가":[4,446.188,1.228],"경제성장":[4,447.567,1.143],"소득수준":[4,448.859,1.109],"생활수준":[4,450.118,1.154],"교육수준":[4,451.422,1.091],"의료수준":[4,452.663,1.083],"기술수준":[4,453.896,1.089],"문화수준":[4,455.135,1.099],"의식수준":[4,456.384,1.121],"서비스수준":[4,457.655,1.239],"품질수준":[4,459.044,1.1],"가격수준":[4,460.294,1.05],"임금수준":[4,461.494,1.135],"고용률":[4,462.78,0.833],"출산율":[4,463.763,0.953],"사망률":[4,464.866,0.883],"이혼율":[4,465.899,0.855],"결혼율":[4,466.903,0.823],"진학률":[4,467.876,0.856],"취업률":[4,468.882,0.83],"합격률":[4,469.862,0.857]};
 var audioDir = null;       /* "./" or "assets/", once a sprite loads */
@@ -3276,60 +3459,133 @@ function speakWithSynth(clean, seq){
     toast(t("noKoreanVoice"));
   }
 }
+var spriteBlobUrls = {};    /* sprite index -> object URL of the whole file */
+var spriteBlobPromises = {};
+var spriteStopInterval = null;
+var audioUnlocked = false;
+function stopSpritePlayback(){
+  clearTimeout(spriteStopTimer); clearInterval(spriteStopInterval);
+  spriteStopTimer = null; spriteStopInterval = null;
+  if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} }
+}
+function fetchSprite(hit, dirs){
+  var idx = hit[0];
+  if(spriteBlobUrls[idx]) return Promise.resolve(spriteBlobUrls[idx]);
+  if(spriteBlobPromises[idx]) return spriteBlobPromises[idx];
+  var target = dirs[0] + AUDIO_FILES[idx];
+  var p = fetch(target).then(function(r){
+    if(!r.ok) throw new Error("http "+r.status);
+    return r.blob();
+  }).then(function(blob){
+    var url = URL.createObjectURL(blob);
+    spriteBlobUrls[idx] = url; audioDir = dirs[0];
+    return url;
+  }).catch(function(err){
+    delete spriteBlobPromises[idx];
+    if(dirs.length > 1) return fetchSprite(hit, dirs.slice(1));
+    throw err;
+  });
+  spriteBlobPromises[idx] = p;
+  return p;
+}
 function playSprite(hit, clean, seq, dirs){
-  if(!ttsAudio) ttsAudio = new Audio();
+  if(!ttsAudio){
+    ttsAudio = new Audio();
+    ttsAudio.preload = "auto";
+    ttsAudio.setAttribute("playsinline","");
+    ttsAudio.style.display = "none";
+    if(document.body) document.body.appendChild(ttsAudio);
+  }
   var audio = ttsAudio;
-  clearTimeout(spriteStopTimer);
-  var start = hit[1], dur = hit[2];
-  var target = dirs[0] + AUDIO_FILES[hit[0]];
-  var began = false;
-  function fail(){
-    if(began || seq !== speakSeq) return;
-    if(dirs.length > 1){ playSprite(hit, clean, seq, dirs.slice(1)); return; }
-    began = true;
-    try{ audio.pause(); }catch(e){}
-    speakWithSynth(clean, seq);
+  stopSpritePlayback();
+  var start = hit[1], dur = hit[2], end = start + dur;
+  /* Unlock inside the tap gesture (iOS): one muted play() on this element
+     makes later programmatic play() calls allowed. Doing this only once,
+     instead of on every sprite switch, avoids interrupting playback. */
+  if(!audioUnlocked){
+    audioUnlocked = true;
+    try{
+      audio.muted = true;
+      if(!audio.src) audio.src = dirs[0] + AUDIO_FILES[hit[0]];
+      var up = audio.play();
+      if(up && typeof up.catch === "function") up.catch(function(){ audioUnlocked = false; });
+    }catch(e){ audioUnlocked = false; }
   }
-  audio.onerror = function(){ if(seq === speakSeq) fail(); };
-  function begin(){
-    if(began || seq !== speakSeq) return;
-    began = true;
-    audioDir = dirs[0];
-    try{ audio.currentTime = start; }catch(e){}
-    audio.muted = false;
-    var p;
-    try{ p = audio.play(); }catch(e){ speakWithSynth(clean, seq); return; }
-    if(p && typeof p.catch === "function") p.catch(function(){
-      if(seq === speakSeq && audio.paused) speakWithSynth(clean, seq);
-    });
-    clearTimeout(spriteStopTimer);
-    spriteStopTimer = setTimeout(function(){
-      if(seq === speakSeq){ try{ audio.pause(); }catch(e){} }
-    }, dur * 1000 + 90);
-  }
-  if(spriteSrc === target && audio.readyState >= 1){ begin(); return; }
-  /* New sprite: download it. Muted play() inside the tap unlocks the
-     element on iOS without letting the sprite head be heard; begin()
-     seeks to the word and unmutes once metadata is ready. */
-  spriteSrc = target;
-  audio.muted = true;
-  audio.src = target;
-  if(dirs.length !== 1 || audioDir) toast(t("pronLoading"));
-  var p;
-  try{ p = audio.play(); }catch(e){}
-  if(p && typeof p.catch === "function") p.catch(function(){});
-  if(audio.readyState >= 1){ begin(); return; }
-  var onMeta = function(){
-    audio.removeEventListener("loadedmetadata", onMeta);
-    begin();
-  };
-  audio.addEventListener("loadedmetadata", onMeta);
-  setTimeout(function(){
-    if(seq === speakSeq && !began && audio.readyState < 1){
-      audio.removeEventListener("loadedmetadata", onMeta);
-      fail();
-    }
-  }, 8000);
+  if(!spriteBlobUrls[hit[0]]) toast(t("pronLoading"));
+  /* Download the whole sprite once and seek inside the local blob.
+     Seeking a remote mp3 makes iOS issue range requests per tap, which
+     stuttered or went silent after the first play; a local blob seeks
+     instantly and reliably on every tap. */
+  fetchSprite(hit, dirs).then(function(url){
+    if(seq !== speakSeq) return;
+    audio.onerror = function(){
+      if(seq === speakSeq && audio.currentTime <= start + 0.05){
+        stopSpritePlayback(); speakWithSynth(clean, seq);
+      }
+    };
+    var begin = function(){
+      if(seq !== speakSeq) return;
+      audio.muted = false;
+      var p;
+      try{ p = audio.play(); }catch(e){ speakWithSynth(clean, seq); return; }
+      var started = false;
+      var onPlaying = function(){
+        if(seq !== speakSeq || started) return;
+        started = true;
+        /* Pause by playback position, not wall clock: if buffering ever
+           stalls, currentTime stops too, so the word is never cut early. */
+        clearInterval(spriteStopInterval);
+        spriteStopInterval = setInterval(function(){
+          if(seq !== speakSeq){ clearInterval(spriteStopInterval); return; }
+          if(audio.currentTime >= end - 0.03) stopSpritePlayback();
+        }, 30);
+        clearTimeout(spriteStopTimer);
+        spriteStopTimer = setTimeout(function(){
+          if(seq === speakSeq) stopSpritePlayback();
+        }, dur * 1000 + 5000);
+      };
+      audio.addEventListener("playing", onPlaying, {once:true});
+      if(p && typeof p.catch === "function") p.catch(function(){
+        if(seq !== speakSeq || started) return;
+        /* One retry, then synth fallback only if nothing ever played. */
+        setTimeout(function(){
+          if(seq !== speakSeq || started) return;
+          var p2;
+          try{ p2 = audio.play(); }catch(e){ speakWithSynth(clean, seq); return; }
+          if(p2 && typeof p2.catch === "function") p2.catch(function(){
+            if(seq === speakSeq && !started) speakWithSynth(clean, seq);
+          });
+        }, 150);
+      });
+    };
+    var seekThenBegin = function(){
+      if(seq !== speakSeq) return;
+      var done = false;
+      var go = function(){ if(!done){ done = true; begin(); } };
+      try{ audio.currentTime = start; }catch(e){}
+      if(audio.seeking){
+        audio.addEventListener("seeked", go, {once:true});
+        setTimeout(go, 1200); /* never hang waiting for seeked */
+      } else go();
+    };
+    if(spriteSrc !== url){
+      spriteSrc = url;
+      audio.src = url;
+      var onMeta = function(){ audio.removeEventListener("loadedmetadata", onMeta); seekThenBegin(); };
+      if(audio.readyState >= 1) seekThenBegin();
+      else {
+        audio.addEventListener("loadedmetadata", onMeta);
+        setTimeout(function(){
+          if(seq === speakSeq && audio.readyState < 1){
+            audio.removeEventListener("loadedmetadata", onMeta);
+            stopSpritePlayback(); speakWithSynth(clean, seq);
+          }
+        }, 8000);
+      }
+    } else seekThenBegin();
+  }).catch(function(){
+    if(seq === speakSeq) speakWithSynth(clean, seq);
+  });
 }
 function speakKorean(text){
   var clean = cleanForSpeech(text);
@@ -3338,8 +3594,7 @@ function speakKorean(text){
   unlockSynth();   /* keep the synth fallback usable after async failure */
   var hit = AUDIO_INDEX[clean];
   if(!hit || typeof Audio === "undefined"){
-    clearTimeout(spriteStopTimer);
-    if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} }
+    stopSpritePlayback();
     speakWithSynth(clean, seq);
     return;
   }
@@ -3378,6 +3633,8 @@ function deckHtml(){
   var html = '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><span class="label">'+escapeHtml(title)+'</span><span class="small">'+t("deckOf",{a:deck.idx+1,b:deck.words.length})+'</span></div>';
   html += '<div class="progressWrap"><div class="progressBar" style="width:'+((deck.idx+1)/deck.words.length*100)+'%"></div></div>';
   html += '<div class="deckKo" lang="ko">'+escapeHtml(w.ko)+'</div>';
+  var reading = koreanReading(w.ko);
+  if(reading) html += '<div class="deckReading" lang="ko">['+escapeHtml(reading)+']</div>';
   html += '<div class="deckCenter"><button class="audioBtn" onclick="speakCurrentCard()" aria-label="'+escapeHtml(t("listenBtn"))+'" title="'+escapeHtml(t("listenBtn"))+'">🔊</button><div class="small" style="margin-top:6px;">'+t("listenBtn")+'</div></div>';
   if(deck.revealed){
     html += '<div class="deckMeaning">'+escapeHtml(m.text)+(m.fallback?' <span class="small">'+t("promptFallback")+'</span>':'')+'</div><div class="deckOthers">'+others+'</div>';
@@ -3433,11 +3690,9 @@ function shuffle(arr){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=M
 function modeLabel(mode, lesson){ if(mode==="course") return t("courseQuizLabel",{n:lesson||1}); return t({topik:"topikQuizLabel",mixed:"mixedQuizLabel",wrong:"wrongQuizLabel",other:"otherQuizLabel",retry:"retryQuizLabel"}[mode]||"mixedQuizLabel"); }
 function buildQueue(mode, lesson){
   var pool = shuffle(poolFor(mode, lesson));
-  if(mode==="wrong"){
-    var expanded=[];
-    pool.forEach(function(w){ var times=Math.min(3,1+Math.floor(w.wrong/2)); for(var i=0;i<times;i++) expanded.push(w); });
-    pool = shuffle(expanded);
-  }
+  /* Wrong-word drill: each distinct word once. Words answered wrong are
+     re-queued during the session (see requeueWrong) and the session only
+     ends when every word has been answered correctly. */
   var size=state.settings.quizSize;
   if(size>0 && pool.length>size) pool=pool.slice(0,size);
   var out=[], prev=null;
@@ -3456,6 +3711,8 @@ function startUnitQuiz(mode, lesson){
 }
 function startQuizWithQueue(queue){
   quiz.queue=queue; quiz.idx=0; quiz.correct=0; quiz.totalAnswered=0; quiz.streak=0; quiz.bestStreak=0; quiz.wrongIds=[]; quiz.answered=false;
+  quiz.pending={}; quiz.sessionTotal=0;
+  if(quiz.mode==="wrong"){ queue.forEach(function(w){ quiz.pending[w.id]=true; }); quiz.sessionTotal=Object.keys(quiz.pending).length; }
   deck=null; var dc=document.getElementById("deckCard"); dc.innerHTML=""; dc.classList.add("hidden");
   hideCourseMenu();
   document.getElementById("resultCard").classList.add("hidden");
@@ -3477,6 +3734,13 @@ function exitQuiz(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function currentWord(){ return quiz.queue[quiz.idx]; }
+function wrongPendingCount(){ return quiz.pending? Object.keys(quiz.pending).length : 0; }
+function requeueWrong(w){
+  /* Put a missed word back a few questions later (end of queue if fewer
+     remain) so it must be answered correctly before the session ends. */
+  var at=Math.min(quiz.idx+3, quiz.queue.length);
+  quiz.queue.splice(at,0,w);
+}
 function refreshPromptText(){
   var w=currentWord(); if(!w) return;
   var m=meaningOf(w);
@@ -3484,7 +3748,7 @@ function refreshPromptText(){
   document.getElementById("promptLangLabel").textContent=t("promptLabel",{lang:LANG_NAMES[lang()]})+(m.fallback?t("promptFallback"):"");
   document.getElementById("promptWord").textContent=m.text;
   document.getElementById("promptHint").textContent=t("typeKorean")+" · "+t("attemptsInfo",{n:w.attempts})+(w.wrong?" · "+t("wrongTimesInfo",{n:w.wrong}):"");
-  document.getElementById("progressText").textContent=t("progressOf",{a:quiz.idx+1,b:quiz.queue.length});
+  document.getElementById("progressText").textContent= quiz.mode==="wrong"? t("wrongRemaining",{n:wrongPendingCount()}) : t("progressOf",{a:quiz.idx+1,b:quiz.queue.length});
   document.getElementById("sessionScore").textContent=t("sessionScore",{a:quiz.correct,b:quiz.totalAnswered});
   document.getElementById("streakLabel").textContent=t("streak",{n:quiz.streak})+(quiz.bestStreak>=3?" · "+t("bestStreak",{n:quiz.bestStreak}):"");
 }
@@ -3496,7 +3760,7 @@ function renderQuestion(){
   var fb=document.getElementById("feedback"); fb.className="feedback"; fb.innerHTML="";
   document.getElementById("nextBtn").classList.add("hidden");
   document.getElementById("checkBtn").textContent=t("checkBtn");
-  document.getElementById("progressBar").style.width=(quiz.queue.length?(quiz.idx/quiz.queue.length*100):0)+"%";
+  document.getElementById("progressBar").style.width=(quiz.mode==="wrong"&&quiz.sessionTotal? ((quiz.sessionTotal-wrongPendingCount())/quiz.sessionTotal*100) : quiz.queue.length?(quiz.idx/quiz.queue.length*100):0)+"%";
   refreshPromptText();
   setTimeout(function(){ input.focus(); },50);
 }
@@ -3559,19 +3823,21 @@ function checkAnswer(){
     w.correct++; w.streakCorrect=(w.streakCorrect||0)+1;
     if(w.wrong>0 && w.streakCorrect>=2) w.wrong=Math.max(0,w.wrong-1);
     quiz.correct++; quiz.streak++; if(quiz.streak>quiz.bestStreak) quiz.bestStreak=quiz.streak;
+    if(quiz.mode==="wrong"&&quiz.pending) delete quiz.pending[w.id];
     input.classList.add("correct");
     fb.className="feedback show ok";
     fb.innerHTML="<b>"+t("correctMsg")+"</b><div class='correctKo' lang='ko'>"+escapeHtml(w.ko)+"</div><div class='small'>"+meaningsLine(w)+"</div>";
   }else{
     w.wrong++; w.streakCorrect=0; quiz.streak=0;
     if(quiz.wrongIds.indexOf(w.id)===-1) quiz.wrongIds.push(w.id);
+    if(quiz.mode==="wrong") requeueWrong(w);
     input.classList.add("wrong");
     fb.className="feedback show ng";
     fb.innerHTML="<b>"+t("wrongMsg")+"</b><div class='correctKo' lang='ko'>"+escapeHtml(w.ko)+"</div><div class='small'>"+t("youWrote",{v:escapeHtml(val)})+" · "+t("addedWrong",{n:w.wrong})+"</div><div class='small' style='margin-top:6px;'>"+meaningsLine(w)+"</div>";
   }
   syncStatsToDuplicates(w);
   save(); updateStatsBar(); renderUnits();
-  document.getElementById("progressBar").style.width=((quiz.idx+1)/quiz.queue.length*100)+"%";
+  document.getElementById("progressBar").style.width=(quiz.mode==="wrong"&&quiz.sessionTotal? ((quiz.sessionTotal-wrongPendingCount())/quiz.sessionTotal*100) : ((quiz.idx+1)/quiz.queue.length*100))+"%";
   refreshPromptText();
   var isLast=quiz.idx>=quiz.queue.length-1;
   var nb=document.getElementById("nextBtn"); nb.textContent=isLast?t("seeResultBtn"):t("nextBtn"); nb.classList.remove("hidden");
@@ -3584,6 +3850,7 @@ function skipQuestion(){
     w.attempts++; w.wrong++; w.streakCorrect=0;
     if(quiz.wrongIds.indexOf(w.id)===-1) quiz.wrongIds.push(w.id);
     quiz.totalAnswered++; quiz.streak=0;
+    if(quiz.mode==="wrong") requeueWrong(w);
     syncStatsToDuplicates(w);
     save(); updateStatsBar(); renderUnits();
   }
@@ -3599,9 +3866,18 @@ function showResult(){
   document.getElementById("quizCard").classList.add("hidden");
   document.getElementById("resultCard").classList.remove("hidden");
   var total=quiz.queue.length;
-  document.getElementById("resultScore").textContent=quiz.correct+" / "+total;
   var pct=total?Math.round(quiz.correct/total*100):0;
-  document.getElementById("resultMsg").textContent= pct===100?t("msgPerfect"):pct>=80?t("msgGreat"):pct>=60?t("msgGood"):t("msgKeep");
+  if(quiz.mode==="wrong"){
+    /* Session only ends once every word is eventually correct; headline
+       shows that completion, detail keeps attempt accuracy + mistakes. */
+    var doneTotal=quiz.sessionTotal||total;
+    document.getElementById("resultScore").textContent=doneTotal+" / "+doneTotal;
+    pct=quiz.totalAnswered?Math.round(quiz.correct/quiz.totalAnswered*100):100;
+    document.getElementById("resultMsg").textContent= quiz.wrongIds.length? t("msgGood") : t("msgPerfect");
+  }else{
+    document.getElementById("resultScore").textContent=quiz.correct+" / "+total;
+    document.getElementById("resultMsg").textContent= pct===100?t("msgPerfect"):pct>=80?t("msgGreat"):pct>=60?t("msgGood"):t("msgKeep");
+  }
   document.getElementById("resultDetail").textContent=t("resultDetail",{p:pct,b:quiz.bestStreak,w:quiz.wrongIds.length});
   quiz.retryQueue=quiz.wrongIds.map(function(id){return state.words.find(function(w){return w.id===id;});}).filter(Boolean);
   var list=document.getElementById("resultWrongList");
@@ -3834,9 +4110,10 @@ function syncSettingsUI(){
   document.querySelectorAll("input[name='lang']").forEach(function(r){ r.checked=r.value===lang(); });
   document.querySelectorAll("#sizeSeg button").forEach(function(b){ b.classList.toggle("active",parseInt(b.dataset.size,10)===state.settings.quizSize); });
   document.querySelectorAll("#strictSeg button").forEach(function(b){ b.classList.toggle("active",b.dataset.strict===state.settings.strict); });
+  var vt=document.getElementById("versionText"); if(vt) vt.textContent=t("versionLabel",{v:APP_VERSION});
   updateStatsBar();
 }
-function setLang(v){ state.settings.lang=v; save(); applyI18n(); }
+function setLang(v){ state.settings.lang=v; state.settings.langChosen=true; save(); applyI18n(); }
 function setQuizSize(n){ state.settings.quizSize=n; save(); syncSettingsUI(); }
 function setStrict(v){ state.settings.strict=v; save(); syncSettingsUI(); }
 function showConfirm(text,fn){
@@ -3855,7 +4132,7 @@ function resetProgress(){
 function resetAll(){
   showConfirm(t("resetAllConfirm"),function(){
     var keepLang=state.settings.lang;
-    state={words:mergeCatalog([]),settings:{lang:keepLang,quizSize:10,strict:"loose",courseLearnedV1:true},radioVotes:{}};
+    state={words:mergeCatalog([]),settings:{lang:keepLang,quizSize:10,strict:"loose",courseLearnedV1:true,onboarded:state.settings.onboarded,lastSeenVersion:state.settings.lastSeenVersion,langChosen:state.settings.langChosen},radioVotes:{}};
     radioDraft={q1:null,q2:null}; radioStep=1; deck=null; selectedRadioId=null; hideCourseMenu();
     save(); hideConfirm(); applyI18n(); toast(t("resetAllToast"));
   });
@@ -3915,7 +4192,7 @@ function downloadOfflineCopy(){
         });
       }).catch(function(){ /* keep relative href; app still works offline */ });
     });
-    ["radioContent","deckCard","courseMenu"].forEach(function(id){ var n=clone.querySelector("#"+id); if(n){ n.innerHTML=""; n.classList.add("hidden"); } });
+    ["radioContent","deckCard","courseMenu","modalBox"].forEach(function(id){ var n=clone.querySelector("#"+id); if(n){ n.innerHTML=""; n.classList.add("hidden"); } });
     ["quizCard","resultCard"].forEach(function(id){ var n=clone.querySelector("#"+id); if(n) n.classList.add("hidden"); });
     ["unitGrid","otherPractice"].forEach(function(id){ var n=clone.querySelector("#"+id); if(n) n.classList.remove("hidden"); });
     var toastEl=clone.querySelector("#toast"); if(toastEl){ toastEl.classList.remove("show"); toastEl.textContent=""; }
@@ -3932,9 +4209,152 @@ function downloadOfflineCopy(){
 document.getElementById("answerInput").addEventListener("keydown",function(e){
   if(e.key==="Enter"){ e.preventDefault(); if(quiz.answered) nextQuestion(); else checkAnswer(); }
 });
+
+/* ================= Guide / feedback / what's new ================= */
+var HAD_SAVED_DATA = false;
+var modalQueue = [];
+function openModal(html){
+  var o=document.getElementById("modalOverlay");
+  document.getElementById("modalBox").innerHTML=html;
+  o.classList.remove("hidden");
+  document.getElementById("modalBox").scrollTop=0;
+}
+function closeModal(){
+  document.getElementById("modalOverlay").classList.add("hidden");
+  document.getElementById("modalBox").innerHTML="";
+  var next=modalQueue.shift();
+  if(next) next();
+}
+function langSwitchHtml(){
+  return '<div class="langSwitch">'+["zh","en","ja","th"].map(function(l){
+    return '<button class="'+(lang()===l?"active":"")+'" onclick="guideSetLang(\''+l+'\')">'+LANG_NAMES[l]+'</button>';
+  }).join("")+'</div>';
+}
+var guideFirstOpen=false;
+function showGuide(firstOpen){
+  guideFirstOpen=!!firstOpen;
+  openModal('<h2>'+escapeHtml(t("guideTitle"))+'</h2>'+langSwitchHtml()
+    +'<h3>'+escapeHtml(t("guideInstallH"))+'</h3><div class="modalBody">'+escapeHtml(t("guideInstallBody"))+'</div>'
+    +'<h3>'+escapeHtml(t("guideUseH"))+'</h3><div class="modalBody">'+escapeHtml(t("guideUseBody"))+'</div>'
+    +'<div class="btnRow" style="margin-top:18px;"><button class="btn btn-primary" style="flex:1;" onclick="dismissGuide()">'+escapeHtml(t(guideFirstOpen?"guideStart":"closeBtn"))+'</button></div>');
+}
+function guideSetLang(v){ setLang(v); showGuide(guideFirstOpen); }
+function dismissGuide(){
+  if(guideFirstOpen){
+    state.settings.onboarded=true;
+    if(!HAD_SAVED_DATA) state.settings.lastSeenVersion=APP_VERSION; /* brand-new user: no what's-new on top of the guide */
+    save();
+  }
+  closeModal(); /* queued what's-new (existing users) opens next */
+}
+function whatsNewEntries(){
+  var seen=state.settings.lastSeenVersion;
+  if(!seen) return CHANGELOG.slice();
+  return CHANGELOG.filter(function(e){ return e.version>seen; });
+}
+function showWhatsNew(manual){
+  var entries=manual? CHANGELOG.slice(0,1) : whatsNewEntries();
+  if(!entries.length){ if(!manual){ state.settings.lastSeenVersion=APP_VERSION; save(); } return; }
+  var html='<h2>'+escapeHtml(t("whatsNewTitle"))+'</h2>';
+  entries.forEach(function(e){
+    html+='<h3>'+escapeHtml(e.version)+'</h3><ul>'+(e.notes[lang()]||e.notes.en).map(function(n){ return '<li>'+escapeHtml(n)+'</li>'; }).join("")+'</ul>';
+  });
+  html+='<div class="btnRow" style="margin-top:18px;"><button class="btn btn-primary" style="flex:1;" onclick="dismissWhatsNew()">'+escapeHtml(t("closeBtn"))+'</button></div>';
+  openModal(html);
+}
+function dismissWhatsNew(){ state.settings.lastSeenVersion=APP_VERSION; save(); closeModal(); }
+function maybeShowWelcome(){
+  if(!state.settings.onboarded){
+    if(HAD_SAVED_DATA && state.settings.lastSeenVersion!==APP_VERSION && whatsNewEntries().length){
+      modalQueue.push(function(){ showWhatsNew(false); });
+    }
+    showGuide(true);
+  } else if(state.settings.lastSeenVersion!==APP_VERSION){
+    showWhatsNew(false);
+  }
+}
+function showFeedback(){
+  openModal('<h2>'+escapeHtml(t("feedbackTitle"))+'</h2><p class="small">'+escapeHtml(t("feedbackSub"))+'</p>'
+    +'<div class="field"><label>'+escapeHtml(t("fbCat"))+'</label><select id="fbCategory">'
+    +'<option value="bug">'+escapeHtml(t("fbCatBug"))+'</option>'
+    +'<option value="content">'+escapeHtml(t("fbCatContent"))+'</option>'
+    +'<option value="suggestion">'+escapeHtml(t("fbCatSuggest"))+'</option>'
+    +'<option value="other">'+escapeHtml(t("fbCatOther"))+'</option></select></div>'
+    +'<div class="field"><label>'+escapeHtml(t("fbDesc"))+'</label><textarea id="fbDesc" maxlength="2000" placeholder="'+escapeHtml(t("fbDescPh"))+'"></textarea></div>'
+    +'<div class="field"><label>'+escapeHtml(t("fbContext"))+'</label><input id="fbContext" maxlength="200" placeholder="'+escapeHtml(t("fbContextPh"))+'"></div>'
+    +'<p class="small" style="margin-top:10px;">'+escapeHtml(t("fbNote"))+'</p>'
+    +'<div class="btnRow" style="margin-top:14px;"><button class="btn btn-primary" id="fbSendBtn" style="flex:1;" onclick="sendFeedback()">'+escapeHtml(t("fbSend"))+'</button>'
+    +'<button class="btn btn-secondary" style="flex:1;" onclick="copyFeedback()">'+escapeHtml(t("fbCopy"))+'</button></div>'
+    +'<div class="btnRow"><button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">'+escapeHtml(t("closeBtn"))+'</button></div>');
+}
+var FEEDBACK_ENDPOINT="https://script.google.com/macros/s/AKfycbwTeQ66zsegGZ7kv0GbfukkWm3VEwil8DUILManZYca98qQjISrDmg-XqpFWCYj23R8FA/exec";
+var FB_CAT_KEYS={bug:"fbCatBug",content:"fbCatContent",suggestion:"fbCatSuggest",other:"fbCatOther"};
+function feedbackData(){
+  var desc=document.getElementById("fbDesc").value.trim().slice(0,2000);
+  if(!desc){ toast(t("fbNeedDesc")); document.getElementById("fbDesc").focus(); return null; }
+  var cat=document.getElementById("fbCategory").value;
+  return {
+    category:t(FB_CAT_KEYS[cat]||"fbCatOther")+" ("+cat+")",
+    description:desc,
+    context:document.getElementById("fbContext").value.trim().slice(0,200),
+    version:APP_VERSION,
+    language:(lang()==="zh"?"中":LANG_NAMES[lang()]),
+    device:navigator.userAgent,
+    screen:window.innerWidth+"x"+window.innerHeight,
+    url:location.href
+  };
+}
+function feedbackText(){
+  var d=feedbackData(); if(!d) return null;
+  var lines=["[Korean Vocabulary App feedback]","Category: "+d.category,"Problem: "+d.description];
+  if(d.context) lines.push("Word/page: "+d.context);
+  lines.push("App version: "+d.version,"Interface language: "+d.language,
+    "Device/browser: "+d.device,"Screen: "+d.screen,"Page: "+d.url);
+  return {data:d,text:lines.join("\n")};
+}
+var fbSending=false;
+function sendFeedback(){
+  if(fbSending) return;
+  var d=feedbackData(); if(!d) return;
+  var now=Date.now();
+  if(state.settings.lastFeedbackAt && now-state.settings.lastFeedbackAt<30000){ toast(t("fbCooldown")); return; }
+  fbSending=true;
+  var btn=document.getElementById("fbSendBtn");
+  if(btn){ btn.disabled=true; btn.textContent=t("fbSending"); }
+  /* Apps Script redirects after doPost runs; no-cors + text/plain avoids a
+     CORS preflight. The response is opaque, so success here means the
+     request was dispatched, not that the row was confirmed. */
+  fetch(FEEDBACK_ENDPOINT,{method:"POST",mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(d)})
+  .then(function(){
+    state.settings.lastFeedbackAt=Date.now(); save();
+    fbSending=false; closeModal(); toast(t("fbSent"));
+  })
+  .catch(function(){
+    fbSending=false;
+    if(btn){ btn.disabled=false; btn.textContent=t("fbSend"); }
+    toast(t("fbSendFail"));
+  });
+}
+function copyFeedback(){
+  var f=feedbackText(); if(!f) return;
+  function done(){ toast(t("fbCopied")); }
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=f.text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+    ta.remove(); if(ok) done(); else toast(t("fbCopyFail"));
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(f.text).then(done,fallback);
+  } else fallback();
+}
+
 /* ================= Init ================= */
 load();
 applyI18n();
+maybeShowWelcome();
 </script>
 </body>
 </html>
